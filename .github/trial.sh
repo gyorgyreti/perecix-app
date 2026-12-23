@@ -8,7 +8,9 @@ mkdir -p pictures
 # as if a browser had saved it: what does the Mac say at the first start?
 downloaded() {
   xattr -w -r com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$1"
-  open "$1" || true; sleep 8; screencapture -x "pictures/$2" || true
+  # "open" waits for the answer to macOS's question, and nobody is here to give it: it gets ten seconds.
+  open "$1" & local asked=$!; sleep 10; screencapture -x "pictures/$2" || true
+  kill "$asked" 2>/dev/null || true
   killall CoreServicesUIAgent 2>/dev/null || true; xattr -d -r com.apple.quarantine "$1" 2>/dev/null || true
 }
 if [ "$1" = safe ]; then

@@ -24,6 +24,7 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps: &tests
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -51,6 +52,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -73,11 +75,13 @@ jobs:
   tests-macos:
     needs: [tests, windows]
     runs-on: macos-latest
+    timeout-minutes: 20
     steps: *tests
 
   macos:
     needs: [tests, windows]
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
