@@ -140,6 +140,12 @@ mod tests {
     }
 
     #[test]
+    fn a_release_is_signed_for_the_key_the_app_knows() {
+        let release: serde_json::Value = serde_json::from_str(include_str!("../../../app/src-tauri/tauri.release.json")).unwrap();
+        assert_eq!(release["plugins"]["updater"]["pubkey"].as_str(), Catalog::builtin().get("perecix").unwrap().pubkey.as_deref());
+    }
+
+    #[test]
     fn an_app_with_a_key_can_be_found_after_its_install() {
         for a in Catalog::builtin().apps.iter().filter(|a| a.pubkey.is_some()) {
             crate::release::public_key(a).unwrap();
