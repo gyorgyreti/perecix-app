@@ -5,6 +5,12 @@ set -eu
 fail() { echo "::error title=Trial::$1"; exit 1; }
 version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Contents/Info.plist" 2>/dev/null || true; }
 mkdir -p pictures
+# as if a browser had saved it: what does the Mac say at the first start?
+downloaded() {
+  xattr -w -r com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$1"
+  open "$1" || true; sleep 8; screencapture -x "pictures/$2" || true
+  killall CoreServicesUIAgent 2>/dev/null || true; xattr -d -r com.apple.quarantine "$1" 2>/dev/null || true
+}
 if [ "$1" = safe ]; then
   cargo build -q -p hub-core --example hub
   hub() { target/debug/examples/hub "$@" || fail "hub $*"; }
@@ -20,17 +26,22 @@ if [ "$1" = safe ]; then
   [ -n "$v" ] && [ "$v" != 0.7.0 ] || fail "not updated: $v"
   after=$(pgrep -f "$RUN") || fail "Safe was running, but it was not started again"
   [ "$before" != "$after" ] || fail "the old Safe still runs"
-  codesign --verify --deep "$SAFE" || fail "the bundle is damaged"
+  new="$RUNNER_TEMP/new"; mkdir -p "$new"
+  curl -sfL "https://github.com/gyorgyreti/perecix-safe/releases/download/v$v/Perecix.Safe_aarch64.app.tar.gz" | tar -xz -C "$new"
+  diff -r "$new/Perecix Safe.app" "$SAFE" || fail "the bundle is not the released one"
   hub uninstall safe
   [ ! -e "$SAFE" ] || fail "still installed"
   [ -d "$HOME/Library/Application Support/George Safe" ] || fail "the user's data is gone"
   hub install safe
   [ "$(version "$SAFE")" = "$v" ] || fail "not installed afresh"
   hub launch safe; sleep 5; pgrep -f "$RUN" > /dev/null || fail "the fresh Safe does not start"
+  downloaded "$new/Perecix Safe.app" safe-from-a-browser.png
   [ -z "$(find /Applications -maxdepth 1 -name '.perecix-*')" ] || fail "leftovers in Applications"
   echo "::notice title=Safe (macOS)::updated from 0.7.0 to $v while running, removed, installed afresh"
 else
   cp -R target/release/bundle/macos/Perecix.app /Applications/
+  codesign --verify --deep --strict /Applications/Perecix.app || fail "the bundle is not signed as a whole"
+  downloaded /Applications/Perecix.app perecix-from-a-browser.png
   open /Applications/Perecix.app; sleep 15
   pgrep -f /Applications/Perecix.app/Contents/MacOS/perecix > /dev/null || fail "it does not run"
   screencapture -x pictures/perecix.png || true

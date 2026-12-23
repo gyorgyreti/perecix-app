@@ -36,7 +36,7 @@
       },
       "webviewInstallMode": { "type": "downloadBootstrapper" }
     },
-    "macOS": { "minimumSystemVersion": "11.0" },
+    "macOS": { "minimumSystemVersion": "11.0", "signingIdentity": "-" },
     "createUpdaterArtifacts": false
   }
 }

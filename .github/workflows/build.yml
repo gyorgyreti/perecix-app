@@ -45,6 +45,9 @@ jobs:
       - name: Trial of Safe (macOS)
         if: runner.os == 'macOS'
         run: ./.github/trial.sh safe
+      - uses: actions/upload-artifact@v5
+        if: always() && runner.os == 'macOS'
+        with: { name: pictures-safe-macos, path: "pictures/*.png", if-no-files-found: ignore }
 
   windows:
     runs-on: windows-latest
