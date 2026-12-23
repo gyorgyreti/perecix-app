@@ -36,7 +36,14 @@ jobs:
           case "$found" in ""|*" cancelled") gh workflow run build.yml --ref "$GITHUB_REF_NAME"; sleep 30;; esac
           while true; do
             read -r id status conclusion <<< "$(build)" || true
-            [ "$status" != completed ] || break
+            if [ "$status" = completed ]; then
+              [ "$conclusion" != success ] || break
+              # GitHub may find no free machine for a job (it ends without a step): only such jobs are started again
+              lost=$(gh run view "$id" --json jobs --jq '[.jobs[] | select(.conclusion != "success") | (.steps // [] | length) == 0] | length > 0 and all')
+              tries=$((${tries:-0} + 1))
+              [ "$lost" = true ] && [ "$tries" -le 3 ] || break
+              gh run rerun "$id" --failed; sleep 30
+            fi
             sleep 15
           done
           [ "$conclusion" = success ] || { echo "::error::Build $id ended with: $conclusion"; exit 1; }
