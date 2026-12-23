@@ -68,6 +68,17 @@ pub fn show(app: &AppHandle) {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+        // macOS does not always let a program come forward (e.g. while a password is being typed in another one):
+        // the window should be on top even then.
+        #[cfg(target_os = "macos")]
+        {
+            let w2 = w.clone();
+            let _ = w.run_on_main_thread(move || {
+                if let Ok(p) = w2.ns_window() {
+                    let _: () = unsafe { objc2::msg_send![p as *mut objc2::runtime::AnyObject, orderFrontRegardless] };
+                }
+            });
+        }
     }
 }
 
