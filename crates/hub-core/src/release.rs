@@ -37,17 +37,25 @@ pub fn client() -> reqwest::Client {
         .expect("http client")
 }
 
-pub async fn latest(http: &reqwest::Client, app: &App) -> Result<Release, Error> {
+/// The newest release, if it is already out for this system (`target`): the files of a release arrive one by one, the
+/// slowest may come many minutes after the first.
+pub async fn latest(http: &reqwest::Client, app: &App, target: &str) -> Result<Release, Error> {
     let answer = http.get(app.manifest_url()).send().await.map_err(|_| Error::Offline)?;
     if !answer.status().is_success() {
         return Err(Error::Server);
     }
     let body = answer.bytes().await.map_err(|_| Error::Offline)?;
-    let r: Release = serde_json::from_slice(&body).map_err(|_| Error::Server)?;
-    if parts(&r.version).is_none() {
-        return Err(Error::Server);
-    }
-    Ok(r)
+    let r = read(&body)?;
+    let out = match app.apk_url(&r.version).filter(|_| target == "android") {
+        Some(apk) => http.head(apk).send().await.map_err(|_| Error::Offline)?.status().is_success(),
+        None => r.platforms.contains_key(target),
+    };
+    if out { Ok(r) } else { Err(Error::NotYet) }
+}
+
+fn read(body: &[u8]) -> Result<Release, Error> {
+    let r: Release = serde_json::from_slice(body).map_err(|_| Error::Server)?;
+    if parts(&r.version).is_some() { Ok(r) } else { Err(Error::Server) }
 }
 
 /// Downloads the app's file for this system. It is returned only if its signature is right.
@@ -148,6 +156,15 @@ mod tests {
         let mut a = Catalog::builtin().get("safe").unwrap().clone();
         a.pubkey = Some(KEY.trim().into());
         a
+    }
+
+    #[test]
+    fn answers() {
+        let r = read(br#"{"version":"1.2.3","platforms":{"windows-x86_64":{"url":"u","signature":"s"}}}"#).unwrap();
+        assert!(r.platforms.contains_key("windows-x86_64") && !r.platforms.contains_key("darwin-aarch64"));
+        for bad in ["", "<html>", "{}", r#"{"version":"new","platforms":{}}"#] {
+            assert_eq!(read(bad.as_bytes()).err(), Some(Error::Server), "{bad}");
+        }
     }
 
     #[test]

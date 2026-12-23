@@ -97,14 +97,15 @@ async fn views(app: &AppHandle) -> Result<Vec<View>, Error> {
 
 async fn look(app: &AppHandle) {
     let hub = app.state::<Hub>();
+    let Some(target) = hub_core::target(OS, ARCH) else { return };
     let asked: Vec<_> = hub
         .catalog
         .apps
         .iter()
         .filter(|a| a.unavailable(OS, ARCH).is_none())
         .map(|a| {
-            let (a, http) = (a.clone(), hub.http.clone());
-            tauri::async_runtime::spawn(async move { (a.id.clone(), hub_core::latest(&http, &a).await) })
+            let (a, http, target) = (a.clone(), hub.http.clone(), target.clone());
+            tauri::async_runtime::spawn(async move { (a.id.clone(), hub_core::latest(&http, &a, &target).await) })
         })
         .collect();
     for t in asked {
@@ -139,7 +140,8 @@ async fn install(app: AppHandle, id: String) -> Result<Vec<View>, Error> {
     if what.unavailable(OS, ARCH).is_some() {
         return Err(Error::Unavailable);
     }
-    let release = hub_core::latest(&hub.http, &what).await?;
+    let target = hub_core::target(OS, ARCH).ok_or(Error::Unavailable)?;
+    let release = hub_core::latest(&hub.http, &what, &target).await?;
     hub.latest.lock().unwrap().insert(id.clone(), Ok(release.clone()));
     if OS == "android" {
         // Android installs it itself, after the browser has downloaded it.
@@ -147,7 +149,6 @@ async fn install(app: AppHandle, id: String) -> Result<Vec<View>, Error> {
         app.opener().open_url(url, None::<&str>).map_err(|_| Error::Install)?;
         return views(&app).await;
     }
-    let target = hub_core::target(OS, ARCH).ok_or(Error::Unavailable)?;
     let mut shown = 0;
     let data = hub_core::download(&hub.http, &what, &release, &target, |done, total| {
         let percent = total.filter(|t| *t > 0).map_or(0, |t| done * 100 / t);

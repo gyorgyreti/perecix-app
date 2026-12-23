@@ -23,6 +23,7 @@ const en = {
   failure: {
     offline: 'No connection. Check your internet and try again.',
     server: 'The download page did not answer properly. Try again later.',
+    'not-yet': 'The newest version is just coming out, it is not ready for this device yet. Try again in half an hour.',
     signature: 'The download is not the original file, so nothing was installed.',
     permission: 'The system did not allow the change. On a Mac: System Settings, Privacy & Security, App Management, and turn Perecix on.',
     running: 'The app is running and did not close. Close it yourself, then try again.',
@@ -118,6 +119,7 @@ const hu: typeof en = {
   failure: {
     offline: 'Nincs kapcsolat. Nézd meg az internetet, és próbáld újra.',
     server: 'A letöltőoldal nem válaszolt rendesen. Próbáld újra később.',
+    'not-yet': 'Épp most jelenik meg az új verzió, erre az eszközre még nem készült el. Próbáld újra fél óra múlva.',
     signature: 'A letöltött fájl nem az eredeti, ezért semmit nem telepítettünk.',
     permission: 'A rendszer nem engedte a módosítást. Macen: Rendszerbeállítások, Adatvédelem és biztonság, Appkezelés, és ott kapcsold be a Perecixet.',
     running: 'Az app fut, és nem záródott be. Zárd be kézzel, aztán próbáld újra.',

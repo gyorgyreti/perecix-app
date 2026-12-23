@@ -110,7 +110,7 @@ def main():
         # Every error has a text, in both languages.
         source = (ROOT / "crates/hub-core/src/lib.rs").read_text()
         names = [l.strip(" ,") for l in source.split("pub enum Error {")[1].split("}")[0].splitlines() if l.strip() and "//" not in l]
-        assert len(names) == 12, names
+        assert len(names) == 13, names
         for lang in ("hu-HU", "en-US"):
             for name in names:
                 key = "".join("-" + c.lower() if c.isupper() else c for c in name).strip("-")

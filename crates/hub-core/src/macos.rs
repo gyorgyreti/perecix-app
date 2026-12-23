@@ -141,20 +141,24 @@ pub fn install(app: &App, before: Option<&Installed>, data: &[u8]) -> Result<(),
 
     // This program itself cannot wait for its own end: a running program's bundle may be moved on macOS.
     let was_running = app.kind != Kind::Hub && before.is_some() && close(&place)?;
-    let aside = staging.0.join("old.app");
-    if before.is_some() {
-        std::fs::rename(&place, &aside).map_err(io)?;
-    }
-    if let Err(e) = std::fs::rename(&fresh, &place) {
-        if before.is_some() {
-            let _ = std::fs::rename(&aside, &place);
-        }
-        return Err(io(e));
-    }
+    let swapped = swap(&place, &fresh, before.is_some().then(|| staging.0.join("old.app")));
     if was_running {
-        let _ = open(&place);
+        let _ = open(&place); // the new one, or the old one if the swap failed
     }
-    Ok(())
+    swapped
+}
+
+/// Puts `fresh` at `place`; what was there goes to `aside`, and comes back if this fails.
+fn swap(place: &Path, fresh: &Path, aside: Option<PathBuf>) -> Result<(), Error> {
+    if let Some(a) = &aside {
+        std::fs::rename(place, a).map_err(io)?;
+    }
+    std::fs::rename(fresh, place).map_err(|e| {
+        if let Some(a) = &aside {
+            let _ = std::fs::rename(a, place);
+        }
+        io(e)
+    })
 }
 
 pub fn uninstall(_: &App, at: &Installed) -> Result<(), Error> {
@@ -174,4 +178,28 @@ fn open(bundle: &Path) -> Result<(), Error> {
 
 pub fn launch(_: &App, at: &Installed) -> Result<(), Error> {
     open(&at.path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_swap_leaves_the_old_app() {
+        let t = std::env::temp_dir().join(format!("perecix-swap-{}", std::process::id()));
+        let (place, fresh, aside) = (t.join("App.app"), t.join("new.app"), t.join("old.app"));
+        std::fs::create_dir_all(place.join("old")).unwrap();
+        assert!(swap(&place, &fresh, Some(aside.clone())).is_err(), "there is no new one");
+        assert!(place.join("old").is_dir() && !aside.exists());
+        std::fs::create_dir_all(fresh.join("new")).unwrap();
+        swap(&place, &fresh, Some(aside.clone())).unwrap();
+        assert!(place.join("new").is_dir() && aside.join("old").is_dir());
+        std::fs::remove_dir_all(t).unwrap();
+    }
+
+    #[test]
+    fn the_system_is_new_enough() {
+        assert!(system_is_enough("11.0"));
+        assert!(!system_is_enough("99.0"));
+    }
 }

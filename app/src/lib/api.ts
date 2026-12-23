@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 
 export type Reason = 'guide' | 'no-release' | 'apple-silicon' | 'system' | 'processor';
 export type Failure =
-  | 'offline' | 'server' | 'signature' | 'permission' | 'running' | 'old-system' | 'misplaced'
+  | 'offline' | 'server' | 'not-yet' | 'signature' | 'permission' | 'running' | 'old-system' | 'misplaced'
   | 'install' | 'uninstall' | 'not-installed' | 'unavailable' | 'busy';
 
 export interface AppView {

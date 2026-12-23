@@ -29,6 +29,8 @@ pub enum Error {
     Offline,
     /// The release page answered something unusable.
     Server,
+    /// The newest release is not out for this system yet.
+    NotYet,
     /// Not signed by us: nothing was installed.
     Signature,
     /// The system did not let us change the app's folder.
