@@ -14,16 +14,24 @@ use crate::{io, App, Error, Installed, Kind};
 const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-fn entry(app: &App) -> Option<(RegKey, Installed)> {
+struct Entry {
+    root: winreg::HKEY,
+    address: String,
+    uninstaller: String,
+    installed: Installed,
+}
+
+fn entry(app: &App) -> Option<Entry> {
     let w = app.windows.as_ref()?;
     for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
         for name in &w.keys {
-            let Ok(key) = RegKey::predef(root).open_subkey(format!(r"{UNINSTALL}\{name}")) else { continue };
+            let address = format!(r"{UNINSTALL}\{name}");
+            let Ok(key) = RegKey::predef(root).open_subkey(&address) else { continue };
             let value = |n: &str| key.get_value::<String, _>(n).unwrap_or_default();
             let path = PathBuf::from(value("InstallLocation").trim_matches('"'));
             let version = value("DisplayVersion");
             if path.join(&w.exe).is_file() {
-                return Some((key, Installed { version, path }));
+                return Some(Entry { root, address, uninstaller: value("UninstallString"), installed: Installed { version, path } });
             }
         }
     }
@@ -31,7 +39,7 @@ fn entry(app: &App) -> Option<(RegKey, Installed)> {
 }
 
 pub fn installed(app: &App) -> Option<Installed> {
-    entry(app).map(|(_, i)| i)
+    entry(app).map(|e| e.installed)
 }
 
 pub fn this_program() -> Option<Installed> {
@@ -98,22 +106,21 @@ pub fn install(app: &App, before: Option<&Installed>, data: &[u8]) -> Result<(),
 }
 
 pub fn uninstall(app: &App, _: &Installed) -> Result<(), Error> {
-    let (key, at) = entry(app).ok_or(Error::NotInstalled)?;
-    let command: String = key.get_value("UninstallString").map_err(|_| Error::Uninstall)?;
-    let program = Path::new(command.trim().trim_matches('"')).to_path_buf();
-    if !program.starts_with(&at.path) {
+    let e = entry(app).ok_or(Error::NotInstalled)?;
+    let program = Path::new(e.uninstaller.trim().trim_matches('"'));
+    if !program.starts_with(&e.installed.path) {
         return Err(Error::Uninstall);
     }
     Command::new(program).arg("/S").status().map_err(io)?;
-    // The uninstaller goes on from a copy of itself, so its end is seen from the result.
+    // The uninstaller goes on from a copy of itself, and its entry is the last thing it removes.
     let start = Instant::now();
-    while installed(app).is_some() {
+    while RegKey::predef(e.root).open_subkey(&e.address).is_ok() {
         if start.elapsed() > Duration::from_secs(60) {
             return Err(Error::Uninstall);
         }
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(200));
     }
-    Ok(())
+    if installed(app).is_some() { Err(Error::Uninstall) } else { Ok(()) }
 }
 
 pub fn launch(app: &App, at: &Installed) -> Result<(), Error> {

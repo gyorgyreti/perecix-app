@@ -324,3 +324,20 @@ pub fn run() {
             }
         });
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn one_version_everywhere() {
+        for file in [include_str!("../tauri.conf.json"), include_str!("../../package.json")] {
+            let v: serde_json::Value = serde_json::from_str(file).unwrap();
+            assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
+        }
+    }
+
+    #[test]
+    fn names() {
+        assert_eq!(super::title("perecix"), "Perecix");
+        assert_eq!(super::title("safe"), "Perecix Safe");
+    }
+}

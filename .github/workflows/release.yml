@@ -1,0 +1,43 @@
+# Release: pushing a "v*" tag builds the signed Windows and macOS installers and puts them on a GitHub release with
+# latest.json, where installed copies look for their own update.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # both add to the same latest.json
+      matrix:
+        include:
+          - { os: windows-latest, bundles: nsis }
+          - { os: macos-latest, bundles: "app,dmg" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: The tag is the program's version
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+      - run: cargo test -p hub-core
+      - run: npm ci
+        working-directory: app
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tagName: v__VERSION__
+          releaseName: Perecix __VERSION__
+          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.json

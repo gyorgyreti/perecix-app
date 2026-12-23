@@ -73,7 +73,7 @@
   h2 { font-size: 17px; line-height: 1.3; font-weight: 700; }
   h2 span { font-weight: 400; }
   .state { margin-top: 5px; color: var(--muted); font-size: 13px; }
-  .state.tag { display: inline-block; padding: 1px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); }
+  .state.tag { display: inline-block; padding: 1px 9px; border-radius: 11px; background: var(--accent-soft); color: var(--accent-ink); }
   .extra { margin-top: 3px; color: var(--muted); font-size: 13px; }
   .failure { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--danger-bg); color: var(--danger); font-size: 13px; }
   progress { display: block; width: 100%; max-width: 320px; height: 6px; margin-top: 8px; accent-color: var(--accent-line); }
@@ -86,7 +86,10 @@
   @media (max-width: 620px) {
     .card { grid-template-columns: 44px 1fr; padding: 16px; }
     perecix-logo { width: 44px; align-self: start; }
-    .actions { grid-column: 1 / -1; margin-top: 8px; flex-wrap: wrap; }
-    .actions .btn { flex: 1; }
+    .card { position: relative; }
+    h2 { padding-right: 40px; }
+    .actions { grid-column: 1 / -1; flex-wrap: wrap; }
+    .actions .btn { flex: 1; margin-top: 10px; }
+    .menu { position: absolute; right: 8px; top: 8px; }
   }
 </style>

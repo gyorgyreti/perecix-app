@@ -1,0 +1,42 @@
+# Does the code still compile for the phones? Started by hand; no app is made from it yet.
+name: Phones
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: iPhone too (its minutes cost ten times as much)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+      - uses: Swatinem/rust-cache@v2
+      - run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - run: npm ci && npx tauri android init --ci && npx tauri android build --apk --target aarch64 --ci
+        working-directory: app
+  ios:
+    if: inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-ios-sim }
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci && npm run build
+        working-directory: app
+      - run: cargo check -p perecix --target aarch64-apple-ios-sim

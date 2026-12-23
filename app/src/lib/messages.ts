@@ -136,7 +136,7 @@ const hu: typeof en = {
   updateTo: 'Frissítés erre: {v}',
   updateAll: 'Mind frissítése',
   remove: 'Eltávolítás',
-  removeAsk: 'Eltávolítod? {name}',
+  removeAsk: 'Eltávolítod az appot ({name})?',
   removeMore: 'Csak az app kerül le, minden, amit benne készítettél, a gépen marad.',
   cancel: 'Mégse',
   close: 'Bezárás',
