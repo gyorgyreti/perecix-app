@@ -1,45 +1,59 @@
-# Release: pushing a "v*" tag builds the signed Windows and macOS installers and puts them on a GitHub release with
-# latest.json, where installed copies look for their own update.
+# Release: pushing a "v*" tag publishes the installers that Build made and tried from the very same commit. Nothing is
+# compiled again. The update packages are signed here, and everything appears at once on a GitHub release, with the
+# latest.json where installed copies look for their own update.
+# Started by hand it is a rehearsal: it does all of this but publishes nothing.
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
+  actions: write   # to start Build, if this commit has none yet
 
 jobs:
   release:
-    strategy:
-      fail-fast: false
-      max-parallel: 1   # both add to the same latest.json
-      matrix:
-        include:
-          - { os: windows-latest, bundles: nsis }
-          - { os: macos-15-intel, bundles: "app,dmg", target: "--target universal-apple-darwin", other: aarch64-apple-darwin }   # both kinds of Mac; see build.yml
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
-      - uses: dtolnay/rust-toolchain@stable
-        with: { targets: "${{ matrix.other }}" }
-      - uses: Swatinem/rust-cache@v2
       - name: The tag is the program's version
-        shell: bash
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
-      - run: cargo test -p hub-core
+        run: |
+          v=$(node -p "require('./app/src-tauri/tauri.conf.json').version"); echo "VERSION=$v" >> "$GITHUB_ENV"
+          [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" = "v$v" ]
+      - name: Wait for the Build of this commit
+        run: |
+          build() { gh run list --workflow build.yml --commit "$GITHUB_SHA" --json databaseId,status,conclusion --jq 'map(select(.conclusion != "cancelled")) | .[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"'; }
+          for i in 1 2 3 4 5 6; do found=$(build || true); [ -z "$found" ] || break; sleep 10; done
+          [ -n "$found" ] || gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+          while true; do
+            read -r id status conclusion <<< "$(build)" || true
+            [ "$status" != completed ] || break
+            sleep 15
+          done
+          [ "$conclusion" = success ] || { echo "::error::Build $id ended with: $conclusion"; exit 1; }
+          gh run download "$id" --name Perecix-windows --dir raw/windows
+          gh run download "$id" --name Perecix-mac --dir raw/mac
       - run: npm ci
         working-directory: app
-      - uses: tauri-apps/tauri-action@v0
+      - name: Sign and check
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          projectPath: app
-          tagName: v__VERSION__
-          releaseName: Perecix __VERSION__
-          args: ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.json
+        run: |
+          mkdir out && find raw -type f -exec mv {} out/ \;
+          for f in "out/Perecix_${VERSION}_x64-setup.exe" out/Perecix_universal.app.tar.gz; do
+            app/node_modules/.bin/tauri signer sign --app-version "$VERSION" "$f" > /dev/null
+          done
+          node .github/latest.mjs out "$VERSION" "https://github.com/$GITHUB_REPOSITORY"
+          ls -l out
+      - name: Publish
+        if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Perecix $VERSION" --notes ""

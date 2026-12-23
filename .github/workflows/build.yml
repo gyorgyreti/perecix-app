@@ -1,6 +1,6 @@
 # Tests, the Windows and macOS installers, and trials on clean machines: the real Perecix Safe is updated, removed and
 # installed with this program's own code; the Perecix app itself is installed and started.
-# The installers are at the run's page, under "Artifacts".
+# The installers are at the run's page, under "Artifacts"; a release (release.yml) publishes these very files.
 name: Build
 
 on:
@@ -71,9 +71,7 @@ jobs:
         if: always()
         with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
 
-  # A Mac's minutes cost ten times as much, so these wait for the others.
   tests-macos:
-    needs: [tests, windows]
     runs-on: macos-latest
     timeout-minutes: 20
     steps: *tests
@@ -81,7 +79,6 @@ jobs:
   # One installer for both kinds of Mac. It is made on an Intel one: the Apple silicon machines may keep us waiting for
   # hours.
   macos:
-    needs: [tests, windows]
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
@@ -93,8 +90,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Installer
         run: cd app && npm ci && npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: The package installed copies update from
+        run: COPYFILE_DISABLE=1 tar -czf target/Perecix_universal.app.tar.gz -C target/universal-apple-darwin/release/bundle/macos Perecix.app
       - uses: actions/upload-artifact@v5
-        with: { name: Perecix-mac, path: "target/universal-apple-darwin/release/bundle/dmg/*.dmg", if-no-files-found: error }
+        with:
+          name: Perecix-mac
+          path: |
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            target/Perecix_universal.app.tar.gz
+          if-no-files-found: error
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
       - name: Trial of Safe on an Intel Mac
