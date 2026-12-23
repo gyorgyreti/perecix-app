@@ -18,6 +18,9 @@ if [ "$1" = fresh ]; then
   cargo build -q -p hub-core --example hub
   case "$2" in safe) app="Perecix Safe"; exe=george-safe;; notes) app="Perecix Notes"; exe=perecix-notes;; *) fail "unknown: $2";; esac
   place="/Applications/$app.app"
+  if target/debug/examples/hub status | grep "^$2 .*NotYet"; then
+    echo "::warning title=$app ($(uname -m))::its newest release has no Mac file yet, so it was not tried"; exit 0
+  fi
   target/debug/examples/hub install "$2" || fail "$app is not installed"
   lipo -archs "$place/Contents/MacOS/$exe" | grep -q "$(uname -m)" || fail "$app has no part for $(uname -m)"
   target/debug/examples/hub launch "$2"; sleep 8

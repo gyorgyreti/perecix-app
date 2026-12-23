@@ -96,7 +96,15 @@ jobs:
         with: { targets: aarch64-apple-darwin }
       - uses: Swatinem/rust-cache@v2
       - name: Installer
-        run: cd app && npm ci && npx tauri build --target universal-apple-darwin --bundles app,dmg
+        run: |
+          cd app && npm ci && npx tauri build --target universal-apple-darwin --no-bundle
+          # now and then macOS does not let go of the disk image ("Resource busy"): only the packing is tried again
+          for i in 1 2 3; do
+            npx tauri bundle --target universal-apple-darwin --bundles app,dmg && exit 0
+            hdiutil info | awk '/^\/dev\/disk[0-9]+[ \t]/ {print $1}' | xargs -n1 hdiutil detach -force || true
+            rm -f ../target/universal-apple-darwin/release/bundle/macos/rw.*.dmg; sleep 10
+          done
+          exit 1
       - name: The package installed copies update from
         run: COPYFILE_DISABLE=1 tar -czf target/Perecix_universal.app.tar.gz -C target/universal-apple-darwin/release/bundle/macos Perecix.app
       - uses: actions/upload-artifact@v5
