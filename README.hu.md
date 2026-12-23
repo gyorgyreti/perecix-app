@@ -8,7 +8,7 @@ megmondja, hogy a többi miért nem.
 | App | Windows (x64) | Mac | Android | Linux, iPhone |
 |---|---|---|---|---|
 | Perecix Safe | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
-| Perecix Notes | a helye kész, az első kiadására vár | ugyanaz (Apple Silicon) | – | megmondja, miért nem |
+| Perecix Notes | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Home | csak ismertető | ugyanaz | ugyanaz | ugyanaz |
 
 ## Hogyan működik
@@ -35,7 +35,7 @@ cargo run -p hub-core --example hub status           # a mag, ablak nélkül
 ```
 
 A `Build` (GitHub Actions) minden feltöltésnél elkészíti a két telepítőt, és tiszta gépen ki is próbálja: a valódi Safe-et
-futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, majd magát a Perecixet is telepíti és megnyitja.
+futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
 
 ### Új app felvétele
 
@@ -43,7 +43,7 @@ futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, majd magát 
 2. Bejegyzés a `catalog.json`-ban: `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az exe), `macos` (csomagazonosító, csomagnév).
 3. A szövegei az `app/src/lib/messages.ts`-ben (angolul és magyarul), a jele a `perecix-logo.js`-ben.
 
-A Notesnál az 1. és a 2. lépés van hátra: a `pubkey` addig `null`, amíg nincs aláírt kiadása.
+Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” felirattal látszik.
 
 ### Kiadás
 

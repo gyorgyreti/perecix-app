@@ -14,10 +14,24 @@ function Picture($name) {
 $uninstall = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall"
 function Version($name) { (Get-ItemProperty "$uninstall\$name" -ErrorAction SilentlyContinue).DisplayVersion }
 
-if ($what -eq "safe") {
+$hub = "target\debug\examples\hub.exe"
+function Hub { & $hub @args; if ($LASTEXITCODE) { Fail "hub $args" } }
+
+if ($what -eq "notes") {
   cargo build -q -p hub-core --example hub
-  $hub = "target\debug\examples\hub.exe"
-  function Hub { & $hub @args; if ($LASTEXITCODE) { Fail "hub $args" } }
+  Hub install notes
+  $v = Version "Perecix Notes"
+  if (-not $v) { Fail "Notes is not installed" }
+  Hub launch notes
+  Start-Sleep 10
+  if (-not (Get-Process perecix-notes -ErrorAction SilentlyContinue)) { Fail "Notes does not run" }
+  Picture "notes"
+  Hub uninstall notes
+  if (Version "Perecix Notes") { Fail "Notes is still installed" }
+  if (Test-Path "$env:LOCALAPPDATA\Perecix Notes\perecix-notes.exe") { Fail "the program of Notes stayed" }
+  echo "::notice title=Notes (Windows)::$v installed, started, removed"
+} elseif ($what -eq "safe") {
+  cargo build -q -p hub-core --example hub
   Hub status
   $old = Join-Path $env:RUNNER_TEMP "old.exe"
   Invoke-WebRequest https://github.com/gyorgyreti/perecix-safe/releases/download/v0.7.0/Perecix.Safe_0.7.0_x64-setup.exe -OutFile $old
@@ -47,9 +61,12 @@ if ($what -eq "safe") {
   $exe = "$env:LOCALAPPDATA\Perecix\perecix.exe"
   if (-not (Test-Path $exe)) { Fail "no $exe" }
   $p = Start-Process $exe -PassThru
-  Start-Sleep 15
+  # a slow machine takes its time with the first window
+  $t = Get-Date
+  do { Start-Sleep 1; $p.Refresh() } until ($p.HasExited -or $p.MainWindowTitle -eq "Perecix" -or ((Get-Date) - $t).TotalSeconds -gt 60)
   if ($p.HasExited) { Fail "it stopped: $($p.ExitCode)" }
-  if ($p.MainWindowTitle -ne "Perecix") { $p.Refresh(); if ($p.MainWindowTitle -ne "Perecix") { Fail "no window" } }
+  if ($p.MainWindowTitle -ne "Perecix") { Picture "perecix-no-window"; Fail "no window" }
+  Start-Sleep 3
   Picture "perecix"
   $second = Start-Process $exe -PassThru
   if (-not $second.WaitForExit(10000)) { Fail "a second copy runs" }

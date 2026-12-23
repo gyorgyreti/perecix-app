@@ -30,9 +30,10 @@ jobs:
           [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" = "v$v" ]
       - name: Wait for the Build of this commit
         run: |
-          build() { gh run list --workflow build.yml --commit "$GITHUB_SHA" --json databaseId,status,conclusion --jq 'map(select(.conclusion != "cancelled")) | .[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"'; }
-          for i in 1 2 3 4 5 6; do found=$(build || true); [ -z "$found" ] || break; sleep 10; done
-          [ -n "$found" ] || gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+          build() { gh run list --workflow build.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId,status,conclusion --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"' || true; }
+          for i in 1 2 3 4 5 6; do found=$(build); [ -z "$found" ] || break; sleep 10; done
+          # none (only texts changed), or a newer push stopped it
+          case "$found" in ""|*" cancelled") gh workflow run build.yml --ref "$GITHUB_REF_NAME"; sleep 30;; esac
           while true; do
             read -r id status conclusion <<< "$(build)" || true
             [ "$status" != completed ] || break

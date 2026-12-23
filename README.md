@@ -8,7 +8,7 @@ why for what cannot.
 | App | Windows (x64) | Mac | Android | Linux, iPhone |
 |---|---|---|---|---|
 | Perecix Safe | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
-| Perecix Notes | its place is ready, waits for its first release | same (Apple silicon) | – | says why not |
+| Perecix Notes | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Home | a guide only | same | same | same |
 
 ## How it works
@@ -36,7 +36,7 @@ cargo run -p hub-core --example hub status           # the core without the wind
 ```
 
 `Build` (GitHub Actions) makes both installers on every push, and tries them on clean machines: it updates the real Safe
-from 0.7.0 while it runs, removes it, installs it afresh, then installs and opens Perecix itself.
+from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and removes Notes, then installs and opens Perecix itself.
 
 ### Adding an app
 
@@ -44,7 +44,7 @@ from 0.7.0 while it runs, removes it, installs it afresh, then installs and open
 2. An entry in `catalog.json`: `pubkey`, `targets`, `windows` (its Uninstall key, its exe), `macos` (bundle id, bundle name).
 3. Its texts in `app/src/lib/messages.ts` (English and Hungarian), and its mark in `perecix-logo.js`.
 
-Notes has steps 1 and 2 left: `pubkey` is `null` until it has a signed release.
+An app that is still being made can be there too: with `pubkey` as `null` it is shown as coming soon.
 
 ### Releasing
 

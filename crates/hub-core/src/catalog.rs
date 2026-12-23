@@ -128,15 +128,19 @@ mod tests {
         let on = |id: &str, os: &str, arch: &str| c.get(id).unwrap().unavailable(os, arch);
         for (os, arch) in [("windows", "x86_64"), ("windows", "aarch64"), ("macos", "aarch64"), ("macos", "x86_64"), ("android", "aarch64")] {
             assert_eq!(on("safe", os, arch), None, "{os} {arch}");
+            assert_eq!(on("notes", os, arch), None, "{os} {arch}");
         }
-        assert_eq!(on("notes", "macos", "x86_64"), Some(Reason::AppleSilicon));
         assert_eq!(on("perecix", "macos", "x86_64"), None);
         assert_eq!(on("safe", "windows", "x86"), Some(Reason::System));
         assert_eq!(on("safe", "linux", "x86_64"), Some(Reason::System));
         assert_eq!(on("safe", "ios", "aarch64"), Some(Reason::System));
-        assert_eq!(on("notes", "windows", "x86_64"), Some(Reason::NoRelease));
-        assert_eq!(on("notes", "android", "aarch64"), Some(Reason::System));
         assert_eq!(on("home", "windows", "x86_64"), Some(Reason::Guide));
+        let mut coming = c.get("notes").unwrap().clone();
+        coming.pubkey = None;
+        coming.targets = vec!["windows-x86_64".into(), "darwin-aarch64".into()];
+        assert_eq!(coming.unavailable("windows", "x86_64"), Some(Reason::NoRelease));
+        assert_eq!(coming.unavailable("macos", "x86_64"), Some(Reason::AppleSilicon));
+        assert_eq!(coming.unavailable("android", "aarch64"), Some(Reason::System));
     }
 
     #[test]

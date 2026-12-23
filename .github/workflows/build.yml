@@ -43,9 +43,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./.github/trial.ps1 safe
+      - name: Trial of Notes (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/trial.ps1 notes
       - name: Trial of Safe (macOS)
         if: runner.os == 'macOS'
         run: ./.github/trial.sh safe
+      - name: Trial of Notes (macOS)
+        if: runner.os == 'macOS'
+        run: ./.github/trial.sh fresh notes
       - uses: actions/upload-artifact@v5
         if: always() && runner.os == 'macOS'
         with: { name: pictures-safe-macos, path: "pictures/*.png", if-no-files-found: ignore }
@@ -101,8 +108,8 @@ jobs:
           if-no-files-found: error
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
-      - name: Trial of Safe on an Intel Mac
-        run: ./.github/trial.sh safe-intel
+      - name: Safe and Notes on an Intel Mac
+        run: ./.github/trial.sh fresh safe && ./.github/trial.sh fresh notes
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }

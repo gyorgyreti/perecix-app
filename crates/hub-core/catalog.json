@@ -23,8 +23,11 @@
       "id": "notes",
       "kind": "app",
       "repo": "https://github.com/gyorgyreti/perecix-notes",
-      "pubkey": null,
-      "targets": ["windows-x86_64", "darwin-aarch64"]
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFQzU2RTY1QUZFNEI0MEIKUldRTHRPU3ZaVzdGM3Y1VWZQaDZZMFFJMkNvYW9zYlVFZ0lvWTVRNUNaMmd3OTdsNjJGejdBMjAK",
+      "targets": ["windows-x86_64", "darwin-aarch64", "darwin-x86_64", "android"],
+      "apk": "perecix-notes-{version}.apk",
+      "windows": { "keys": ["Perecix Notes"], "exe": "perecix-notes.exe" },
+      "macos": { "bundle_id": "hu.perecix.notes", "names": ["Perecix Notes.app"] }
     },
     {
       "id": "home",

@@ -8,7 +8,7 @@ const en = {
   } as Record<string, string>,
   runsOn: {
     safe: 'Windows, Mac, Android',
-    notes: 'Windows, Mac with Apple silicon',
+    notes: 'Windows, Mac, Android',
   } as Record<string, string>,
   os: { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iPhone' } as Record<string, string>,
   reason: {
@@ -104,7 +104,7 @@ const hu: typeof en = {
   },
   runsOn: {
     safe: 'Windows, Mac, Android',
-    notes: 'Windows, Apple Siliconos Mac',
+    notes: 'Windows, Mac, Android',
   },
   os: en.os,
   reason: {
