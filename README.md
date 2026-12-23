@@ -13,8 +13,10 @@ why for what cannot.
 
 ## How it works
 
-- **The list is built in:** `crates/hub-core/catalog.json` holds each app's repository, public key and the names it is
-  installed under. A web page cannot add an app or change where it comes from.
+- **The list renews itself:** `crates/hub-core/catalog.json` holds each app's repository, public key, texts and the names
+  it is installed under. It is built in, and a newer one is taken from the `catalog` release, so a new app needs no new
+  version of Perecix. It is taken only if it is signed with Perecix's own key and its serial is higher; a web page cannot
+  add an app or change where it comes from. Where Perecix itself comes from is never taken from outside.
 - **The newest version** comes from the `latest.json` of the app's newest GitHub release (the format of Tauri's updater).
 - **Nothing runs without a good signature:** the file must be signed by the app's own key, for that very version, and
   must come from the app's own releases.
@@ -41,8 +43,11 @@ from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and re
 ### Adding an app
 
 1. The app's repository makes releases with `latest.json` and signed files (`tauri-action` with an updater key does it).
-2. An entry in `catalog.json`: `pubkey`, `targets`, `windows` (its Uninstall key, its exe), `macos` (bundle id, bundle name).
-3. Its texts in `app/src/lib/messages.ts` (English and Hungarian), and its mark in `perecix-logo.js`.
+2. An entry in `catalog.json`: `about` (English and Hungarian), `pubkey`, `targets`, `windows` (its Uninstall key, its exe),
+   `macos` (bundle id, bundle name), `logo` (the drawing of its mark, if `perecix-logo.js` does not know it yet). If only a
+   newer Perecix can handle it: `needs` (the lowest version).
+3. Raise `serial` by one and push to `main`. After a good `Build`, `List` signs and publishes the list, and installed
+   copies take it at their next look.
 
 An app that is still being made can be there too: with `pubkey` as `null` it is shown as coming soon.
 

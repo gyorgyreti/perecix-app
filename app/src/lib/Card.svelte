@@ -1,12 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { AppView, Failure } from './api';
-  import { fill, type Messages } from './messages';
-  import type { PerecixStatus } from './perecix-logo.js';
+  import { fill, type Language, type Messages } from './messages';
+  import { PerecixLogo, type PerecixStatus } from './perecix-logo.js';
 
   export type Work = { step: 'waiting' | 'downloading' | 'installing' | 'removing'; percent?: number };
-  let { app, m, os, theme, work, failure, busy, oninstall, onopen, onremove, onguide, onpage }: {
-    app: AppView; m: Messages; os: string; theme: 'light' | 'dark'; work?: Work; failure?: Failure; busy: boolean;
+  let { app, m, language, os, theme, work, failure, busy, oninstall, onopen, onremove, onguide, onpage }: {
+    app: AppView; m: Messages; language: Language; os: string; theme: 'light' | 'dark'; work?: Work; failure?: Failure; busy: boolean;
     oninstall: () => void; onopen: () => void; onremove: () => void; onguide: () => void; onpage: (releases: boolean) => void;
   } = $props();
 
@@ -22,9 +22,13 @@
     if (app.error) return m.failure[app.error];
     return app.latest ? fill(m.version, { v: app.latest }) : '';
   });
+  const runsOn = $derived.by(() => {
+    const on = (t: string) => app.targets.includes(t);
+    return [on('windows-x86_64') && 'Windows', on('darwin-x86_64') ? 'Mac' : on('darwin-aarch64') && m.appleSilicon, on('android') && 'Android', on('ios') && 'iPhone'].filter(Boolean);
+  });
   const extra = $derived(
     work ? '' : app.unavailable === 'no-release' ? m.noReleaseMore
-    : blocked ? fill(m.worksOn, { list: m.runsOn[app.id] ?? '' }) : os === 'android' && app.kind === 'app' ? m.androidNote : '');
+    : blocked ? fill(m.worksOn, { list: runsOn.join(', ') }) : os === 'android' && app.kind === 'app' ? m.androidNote : '');
 
   let menu = $state(false);
   let box = $state<HTMLElement>();
@@ -34,10 +38,10 @@
 <svelte:window onclick={(e) => { if (menu && !box?.contains(e.target as Node)) menu = false; }} onkeydown={(e) => { if (e.key === 'Escape') menu = false; }} />
 
 <li class={["card", { blocked }]} data-app={app.id}>
-  <perecix-logo variant={app.id as 'safe'} {status} {theme} aria-hidden="true"></perecix-logo>
+  <perecix-logo variant={(PerecixLogo.has(app.id) ? app.id : 'mark') as 'safe'} {status} {theme} aria-hidden="true"></perecix-logo>
   <div class="text">
     <h2>Perecix <span>{short}</span></h2>
-    <p>{m.about[app.id]}</p>
+    <p>{app.about[language] ?? app.about.en ?? ''}</p>
     <p class={["state", { tag: app.unavailable }]} role="status">{line}</p>
     {#if extra}<p class="extra">{extra}</p>{/if}
     {#if work?.step === 'downloading'}<progress max="100" value={work.percent ?? 0} aria-label={line}></progress>{/if}

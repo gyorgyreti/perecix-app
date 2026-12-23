@@ -1,0 +1,73 @@
+# The list of the apps (crates/hub-core/catalog.json) reaches the installed copies from here, without a new version of
+# Perecix: once a Build of main has passed, a list with a higher serial is signed and put on the release "catalog".
+# Started by hand it is a rehearsal: it signs and checks the list but publishes nothing.
+name: List
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: list
+
+jobs:
+  list:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - name: Is it newer than the published one?
+        id: new
+        run: |
+          serial=$(jq .serial crates/hub-core/catalog.json); echo "SERIAL=$serial" >> "$GITHUB_ENV"
+          mkdir old out
+          if gh release view catalog > /dev/null 2>&1; then
+            gh release download catalog --pattern catalog.signed.json --dir old
+            before=$(jq '.catalog | fromjson | .serial' old/catalog.signed.json)
+            if [ "$serial" -le "$before" ]; then
+              if [ "$serial" = "$before" ] && ! jq -j .catalog old/catalog.signed.json | cmp -s - crates/hub-core/catalog.json; then
+                echo "::error::catalog.json has changed, but its serial is still $serial: raise it"; exit 1
+              fi
+              echo "published: $before, here: $serial, nothing to do"
+              [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || exit 0
+            fi
+          fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v5
+        if: steps.new.outputs.go
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.new.outputs.go
+      - uses: Swatinem/rust-cache@v2
+        if: steps.new.outputs.go
+      - name: Sign
+        if: steps.new.outputs.go
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          (cd app && npm ci)
+          cp crates/hub-core/catalog.json out/
+          app/node_modules/.bin/tauri signer sign --app-version "catalog-$SERIAL" out/catalog.json > /dev/null
+          node .github/list.mjs out/catalog.json out/catalog.signed.json
+      - name: Perecix itself accepts it
+        if: steps.new.outputs.go
+        run: cargo run -q -p hub-core --example hub list out/catalog.signed.json
+      - name: Publish
+        if: steps.new.outputs.go && github.event_name == 'workflow_run'
+        run: |
+          # a pre-release is never "the latest": that is always Perecix itself
+          gh release view catalog > /dev/null 2>&1 || gh release create catalog --prerelease --target "$(git rev-parse HEAD)" --title "The list of the apps" \
+            --notes "Not a version of Perecix: installed copies take the signed list of the apps from here."
+          gh release upload catalog out/catalog.signed.json --clobber
+          sleep 5; cargo run -q -p hub-core --example hub list

@@ -1,4 +1,5 @@
 {
+  "serial": 1,
   "apps": [
     {
       "id": "perecix",
@@ -11,6 +12,7 @@
     },
     {
       "id": "safe",
+      "about": { "en": "Your passwords at the edge of your screen, encrypted, one move away.", "hu": "A jelszavaid a képernyő szélén, titkosítva, egyetlen mozdulatra." },
       "kind": "app",
       "repo": "https://github.com/gyorgyreti/perecix-safe",
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFQzU2RTY1QUZFNEI0MEIKUldRTHRPU3ZaVzdGM3Y1VWZQaDZZMFFJMkNvYW9zYlVFZ0lvWTVRNUNaMmd3OTdsNjJGejdBMjAK",
@@ -21,6 +23,7 @@
     },
     {
       "id": "notes",
+      "about": { "en": "Sticky notes on your screen, above every window.", "hu": "Cetlik a képernyődön, minden ablak felett." },
       "kind": "app",
       "repo": "https://github.com/gyorgyreti/perecix-notes",
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFQzU2RTY1QUZFNEI0MEIKUldRTHRPU3ZaVzdGM3Y1VWZQaDZZMFFJMkNvYW9zYlVFZ0lvWTVRNUNaMmd3OTdsNjJGejdBMjAK",
@@ -31,6 +34,7 @@
     },
     {
       "id": "home",
+      "about": { "en": "Air conditioners, lights, cameras and plugs in one place, on your own machine.", "hu": "Klíma, lámpa, kamera, konnektor egy helyen, a saját gépeden." },
       "kind": "guide",
       "repo": "",
       "pubkey": null,

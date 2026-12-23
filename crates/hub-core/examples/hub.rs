@@ -1,5 +1,5 @@
 //! The core from a command line, for the trial installs of the CI:
-//!   hub status | install <id> | uninstall <id> | launch <id>
+//!   hub status | list [file] | install <id> | uninstall <id> | launch <id>
 
 use hub_core::*;
 
@@ -14,6 +14,22 @@ async fn main() {
             let why = a.unavailable(std::env::consts::OS, std::env::consts::ARCH);
             let newest = if why.is_none() { latest(&http, a, &t).await.map(|r| r.version) } else { Err(Error::Unavailable) };
             println!("{} unavailable={why:?} installed={:?} latest={newest:?}", a.id, installed(a));
+        }
+        return;
+    }
+    if args[0] == "list" {
+        let names = |c: &Catalog| c.apps.iter().map(|a| a.id.clone()).collect::<Vec<_>>();
+        if let Some(file) = args.get(1) {
+            // A list about to be published: the apps accept it, and nothing in it is left out.
+            let c = Catalog::signed(&std::fs::read(file).expect("no such file")).expect("the list is refused");
+            println!("list {}: {:?}", c.serial, names(&c));
+            assert_eq!((c.serial, names(&c)), (catalog.serial, names(&catalog)));
+            return;
+        }
+        match catalog.newer(&http).await {
+            Ok(Some((c, _))) => println!("newer list {}: {:?}", c.serial, names(&c)),
+            Ok(None) => println!("the published list is not newer than the built-in {}", catalog.serial),
+            Err(e) => println!("no list: {e:?}"),
         }
         return;
     }

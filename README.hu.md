@@ -13,8 +13,10 @@ megmondja, hogy a többi miért nem.
 
 ## Hogyan működik
 
-- **A lista be van építve:** a `crates/hub-core/catalog.json` tartja az appok tárolóját, nyilvános kulcsát és azt, milyen
-  néven települnek. Weboldalról nem lehet appot hozzáadni, sem átírni, honnan jöjjön.
+- **A lista magától megújul:** a `crates/hub-core/catalog.json` tartja az appok tárolóját, nyilvános kulcsát, szövegeit és
+  azt, milyen néven települnek. Be van építve, az újabbat a `catalog` kiadásról veszi át, így új apphoz nem kell új
+  Perecix-verzió. Csak akkor fogadja el, ha a Perecix saját kulcsával van aláírva, és magasabb a sorszáma; weboldalról nem
+  lehet appot hozzáadni, sem átírni, honnan jöjjön. Azt, hogy maga a Perecix honnan jön, kívülről soha nem veszi át.
 - **A legújabb verziót** az app legutóbbi GitHub-kiadásának `latest.json` fájlja adja (a Tauri frissítőjének formátuma).
 - **Jó aláírás nélkül semmi nem fut le:** a fájlt az app saját kulcsával, pontosan ahhoz a verzióhoz kell aláírni, és az
   app saját kiadásai közül kell jönnie.
@@ -40,8 +42,11 @@ futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest tel
 ### Új app felvétele
 
 1. Az app tárolója `latest.json`-nal és aláírt fájlokkal ad ki (a `tauri-action` frissítőkulccsal ezt megcsinálja).
-2. Bejegyzés a `catalog.json`-ban: `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az exe), `macos` (csomagazonosító, csomagnév).
-3. A szövegei az `app/src/lib/messages.ts`-ben (angolul és magyarul), a jele a `perecix-logo.js`-ben.
+2. Bejegyzés a `catalog.json`-ban: `about` (angolul és magyarul), `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az
+   exe), `macos` (csomagazonosító, csomagnév), `logo` (a jel rajza, ha a `perecix-logo.js` még nem ismeri). Ha csak újabb
+   Perecix tudja kezelni: `needs` (a legkisebb verzió).
+3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. A sikeres `Build` után a `List` aláírja és kiadja a
+   listát, a telepített Perecixek a következő kereséskor átveszik.
 
 Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” felirattal látszik.
 

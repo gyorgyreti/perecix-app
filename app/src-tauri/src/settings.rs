@@ -33,11 +33,16 @@ pub fn load(file: &Path) -> Settings {
 }
 
 pub fn save(file: &Path, s: &Settings) -> std::io::Result<()> {
+    write(file, &serde_json::to_vec_pretty(s)?)
+}
+
+/// The old file stays whole until the new one is.
+pub fn write(file: &Path, data: &[u8]) -> std::io::Result<()> {
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder)?;
     }
     let part = file.with_extension("part");
-    std::fs::write(&part, serde_json::to_vec_pretty(s)?)?;
+    std::fs::write(&part, data)?;
     std::fs::rename(part, file)
 }
 

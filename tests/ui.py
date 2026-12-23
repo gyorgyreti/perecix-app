@@ -29,8 +29,13 @@ BACKEND = """(() => {
 })()"""
 
 
-def app(id, kind="app", unavailable=None, installed=None, latest=None, update=False, error=None):
-    return dict(id=id, kind=kind, unavailable=unavailable, installed=installed, latest=latest, update=update, error=error)
+LIST = {a["id"]: a for a in json.loads((ROOT / "crates/hub-core/catalog.json").read_text("utf-8"))["apps"]}
+
+
+def app(id, kind="app", unavailable=None, installed=None, latest=None, update=False, error=None, **listed):
+    a = {**LIST.get(id, {}), **listed}
+    return dict(id=id, kind=kind, about=a.get("about", {}), targets=a.get("targets", []), logo=a.get("logo"),
+                unavailable=unavailable, installed=installed, latest=latest, update=update, error=error)
 
 
 HOME = app("home", "guide", "guide")
@@ -39,6 +44,10 @@ FRESH = [app("perecix", "self", installed="0.1.0", error="server"), app("safe", 
 OLD = [app("perecix", "self", installed="0.1.0", latest="0.2.0", update=True), app("safe", installed="0.7.0", latest="0.7.1", update=True),
        app("notes", installed="2.0.0", latest="2.1.0", update=True), HOME]
 ELSEWHERE = [app("perecix", "self", unavailable="system"), app("safe", unavailable="system"), app("notes", unavailable="system"), HOME]
+# Two apps this program has never heard of, from a newer list: one brings its mark, the other does not.
+MARK = dict(line="M60 60V140", whole="M60 60V140H140", gap=["M60 140H140"], dot=[140, 140], status=[100, 100])
+NEW = [app("safe", latest="0.7.1"), app("books", latest="1.0.0", logo=MARK, about=dict(en="Your books.", hu="A könyveid.")),
+       app("bare", unavailable="system", about=dict(en="Only English."), targets=["darwin-aarch64", "android"])]
 OFFLINE = [app("safe", installed="0.7.1", error="offline"), NOTES, HOME]
 
 
@@ -129,6 +138,14 @@ def main():
         page = show([FRESH[1], ELSEWHERE[2], HOME], os="android", size=(390, 844), lang="en-US"); shot(page, "09-android-en")
         assert page.get_by_role("button", name="Download").count() == 1
         page = show([app("safe", unavailable="apple-silicon"), NOTES, HOME], os="macos", size=(380, 640)); shot(page, "10-intel-mac-hu")
+
+        # Apps from a newer list.
+        page = show(NEW); shot(page, "11-new-apps-hu")
+        books, bare = page.locator("[data-app=books]"), page.locator("[data-app=bare]")
+        assert "A könyveid." in books.inner_text() and "Perecix Books" in books.inner_text()
+        assert books.locator("perecix-logo").evaluate("e => [e.variant, e.shadowRoot.querySelector('path').getAttribute('d')]") == ["books", MARK["line"]]
+        assert bare.locator("perecix-logo").evaluate("e => e.variant") == "mark"
+        assert "Only English." in bare.inner_text() and "Apple Siliconos Mac, Android" in bare.inner_text(), bare.inner_text()
         page = show(OFFLINE); shot(page, "11-offline-hu")
         assert page.get_by_text("Nincs kapcsolat, a legújabb").count() == 1
         for lang, guide, settings in (("hu-HU", "Így telepíthető", "Beállítások"), ("en-US", "How to install", "Settings")):

@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { Language } from './messages';
+import type { LogoShape } from './perecix-logo.js';
 
 export type Reason = 'guide' | 'no-release' | 'apple-silicon' | 'system' | 'processor';
 export type Failure =
@@ -9,6 +11,10 @@ export type Failure =
 export interface AppView {
   id: string;
   kind: 'app' | 'guide' | 'self';
+  about: Partial<Record<Language, string>>;
+  targets: string[];
+  /** The drawing of its mark, for an app newer than this program. */
+  logo: LogoShape | null;
   unavailable: Reason | null;
   installed: string | null;
   latest: string | null;

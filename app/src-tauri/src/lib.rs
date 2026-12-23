@@ -4,10 +4,10 @@
 mod desktop;
 mod settings;
 
-use std::collections::HashMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 use std::time::Duration;
 
 use hub_core::{Catalog, Error, Kind, Reason, Release};
@@ -23,7 +23,9 @@ const ARCH: &str = std::env::consts::ARCH;
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 3600);
 
 pub struct Hub {
-    catalog: Catalog,
+    catalog: RwLock<Catalog>,
+    /// The newest signed list, kept for the next start.
+    list: PathBuf,
     http: reqwest::Client,
     /// The newest releases, as last seen.
     latest: Mutex<HashMap<String, Result<Release, Error>>>,
@@ -39,7 +41,11 @@ impl Hub {
     }
 
     fn app(&self, id: &str) -> Result<hub_core::App, Error> {
-        self.catalog.get(id).cloned().ok_or(Error::Unavailable)
+        self.catalog.read().unwrap().get(id).cloned().ok_or(Error::Unavailable)
+    }
+
+    fn apps(&self) -> Vec<hub_core::App> {
+        self.catalog.read().unwrap().apps.clone()
     }
 
     fn release(&self, id: &str) -> Option<Result<Release, Error>> {
@@ -65,6 +71,9 @@ impl Drop for Busy<'_> {
 struct View {
     id: String,
     kind: Kind,
+    about: BTreeMap<String, String>,
+    targets: Vec<String>,
+    logo: Option<serde_json::Value>,
     unavailable: Option<Reason>,
     installed: Option<String>,
     latest: Option<String>,
@@ -88,19 +97,37 @@ async fn views(app: &AppHandle) -> Result<Vec<View>, Error> {
                 None => (None, None),
             };
             let update = matches!((&latest, &installed), (Some(l), Some(i)) if hub_core::newer(l, i));
-            View { id: a.id.clone(), kind: a.kind, unavailable: a.unavailable(OS, ARCH), installed, latest, update, error }
+            let (about, targets, logo) = (a.about.clone(), a.targets.clone(), a.logo.clone());
+            View { id: a.id.clone(), kind: a.kind, about, targets, logo, unavailable: a.unavailable(OS, ARCH), installed, latest, update, error }
         };
-        hub.catalog.apps.iter().map(view).collect()
+        hub.apps().iter().map(view).collect()
     })
     .await
 }
 
+/// The list of the apps, as kept from an earlier start if that is the newer one.
+fn known(list: &Path) -> Catalog {
+    let built_in = Catalog::builtin();
+    match std::fs::read(list).ok().and_then(|b| Catalog::signed(&b).ok()) {
+        Some(kept) if kept.serial > built_in.serial => kept,
+        _ => built_in,
+    }
+}
+
+/// Takes the newer list of the apps, if there is one. Whatever goes wrong, the one in use stays.
+async fn renew(hub: &Hub) {
+    let now = hub.catalog.read().unwrap().clone();
+    let Ok(Some((list, bytes))) = now.newer(&hub.http).await else { return };
+    let _ = settings::write(&hub.list, &bytes);
+    *hub.catalog.write().unwrap() = list;
+}
+
 async fn look(app: &AppHandle) {
     let hub = app.state::<Hub>();
+    renew(&hub).await;
     let Some(target) = hub_core::target(OS, ARCH) else { return };
     let asked: Vec<_> = hub
-        .catalog
-        .apps
+        .apps()
         .iter()
         .filter(|a| a.unavailable(OS, ARCH).is_none())
         .map(|a| {
@@ -285,8 +312,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let file = settings::file(&app.path().app_config_dir()?);
+            let list = file.with_file_name("catalog.signed.json");
             app.manage(Hub {
-                catalog: Catalog::builtin(),
+                catalog: RwLock::new(known(&list)),
+                list,
                 http: hub_core::client(),
                 latest: Mutex::default(),
                 settings: Mutex::new(settings::load(&file)),

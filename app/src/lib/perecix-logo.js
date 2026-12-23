@@ -165,6 +165,9 @@ const Base = globalThis.HTMLElement ?? class {};   // so that a server can impor
 
 export class PerecixLogo extends Base {
   static between = Dot.between;
+  /** One more app's mark: {line, whole, gap: [path, ...], dot: [x, y], status: [x, y]}, drawn in 200 by 200. */
+  static add(name, shape) { G.apps[name] = shape; }
+  static has(name) { return Object.hasOwn(G.apps, name); }
   static observedAttributes = ["variant", "status", "intro"];
   #root; #raf = 0; #played = false; #parts; #name; #dot;
 

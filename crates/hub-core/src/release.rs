@@ -100,14 +100,18 @@ pub(crate) fn public_key(app: &App) -> Result<PublicKey, Error> {
 /// The signature must be from the app's own key, and made for this very version: an old, once valid file cannot be
 /// passed off as a new one.
 fn verify(app: &App, data: &[u8], signature: &str, version: &str) -> Result<(), Error> {
-    let signature = Signature::decode(&text(signature)?).map_err(|_| Error::Signature)?;
-    public_key(app)?.verify(data, &signature, true).map_err(|_| Error::Signature)?;
-    // "timestamp:1797983046\tfile:Perecix Safe.app.tar.gz\tversion:0.7.1"
-    let signed = signature.trusted_comment().split('\t').find_map(|p| p.trim().strip_prefix("version:"));
-    match signed {
+    match signed_version(&public_key(app)?, data, signature)? {
         Some(v) if v != version => Err(Error::Signature),
         _ => Ok(()),
     }
+}
+
+/// Checks the signature; the answer is the version it was made for, if it says one.
+pub(crate) fn signed_version(key: &PublicKey, data: &[u8], signature: &str) -> Result<Option<String>, Error> {
+    let signature = Signature::decode(&text(signature)?).map_err(|_| Error::Signature)?;
+    key.verify(data, &signature, true).map_err(|_| Error::Signature)?;
+    // "timestamp:1797983046\tfile:Perecix Safe.app.tar.gz\tversion:0.7.1"
+    Ok(signature.trusted_comment().split('\t').find_map(|p| p.trim().strip_prefix("version:")).map(str::to_string))
 }
 
 fn parts(version: &str) -> Option<Vec<u64>> {

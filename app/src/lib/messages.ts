@@ -1,15 +1,7 @@
 import type { Failure, Reason } from './api';
 
 const en = {
-  about: {
-    safe: 'Your passwords at the edge of your screen, encrypted, one move away.',
-    notes: 'Sticky notes on your screen, above every window.',
-    home: 'Air conditioners, lights, cameras and plugs in one place, on your own machine.',
-  } as Record<string, string>,
-  runsOn: {
-    safe: 'Windows, Mac, Android',
-    notes: 'Windows, Mac, Android',
-  } as Record<string, string>,
+  appleSilicon: 'Mac with Apple silicon',
   os: { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iPhone' } as Record<string, string>,
   reason: {
     guide: 'Installed in its own way',
@@ -97,15 +89,7 @@ const en = {
 };
 
 const hu: typeof en = {
-  about: {
-    safe: 'A jelszavaid a képernyő szélén, titkosítva, egyetlen mozdulatra.',
-    notes: 'Cetlik a képernyődön, minden ablak felett.',
-    home: 'Klíma, lámpa, kamera, konnektor egy helyen, a saját gépeden.',
-  },
-  runsOn: {
-    safe: 'Windows, Mac, Android',
-    notes: 'Windows, Mac, Android',
-  },
+  appleSilicon: 'Apple Siliconos Mac',
   os: en.os,
   reason: {
     guide: 'Egyedi telepítés',

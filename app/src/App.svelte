@@ -5,6 +5,7 @@
   import Icon from './lib/Icon.svelte';
   import { api, type AppView, type Failure, type Info, type Settings } from './lib/api';
   import { fill, messages, type Language } from './lib/messages';
+  import { PerecixLogo } from './lib/perecix-logo.js';
 
   let apps = $state<AppView[]>([]);
   let info = $state<Info>({ language: 'auto', theme: 'auto', watch: null, os: '', version: '' });
@@ -34,6 +35,12 @@
     document.documentElement.dataset.theme = theme;
   });
 
+  /** An app that is newer than this program brings the drawing of its mark with it. */
+  function take(list: AppView[]) {
+    for (const a of list) if (a.logo && !PerecixLogo.has(a.id)) PerecixLogo.add(a.id, a.logo);
+    apps = list;
+  }
+
   const code = (e: unknown): Failure => (typeof e === 'string' && e in m.failure ? (e as Failure) : 'install');
 
   function save(change: Partial<Settings>) {
@@ -44,7 +51,7 @@
   async function check() {
     if (checking) return;
     checking = true;
-    try { apps = await api.check(); } finally { checking = false; }
+    try { take(await api.check()); } finally { checking = false; }
   }
 
   /** One after the other: the system runs one installer at a time. */
@@ -53,7 +60,7 @@
     for (const a of list) { work[a.id] = { step: 'waiting' }; delete failures[a.id]; }
     for (const a of list) {
       work[a.id] = { step: 'downloading', percent: 0 };
-      try { apps = await api.install(a.id); } catch (e) { failures[a.id] = code(e); }
+      try { take(await api.install(a.id)); } catch (e) { failures[a.id] = code(e); }
       delete work[a.id];
     }
   }
@@ -62,7 +69,7 @@
     removing = null;
     delete failures[a.id];
     work[a.id] = { step: 'removing' };
-    try { apps = await api.uninstall(a.id); } catch (e) { failures[a.id] = code(e); }
+    try { take(await api.uninstall(a.id)); } catch (e) { failures[a.id] = code(e); }
     delete work[a.id];
   }
 
@@ -76,13 +83,13 @@
   onMount(() => {
     night.addEventListener('change', (e) => (systemDark = e.matches));
     api.onProgress(({ id, percent }) => { work[id] = percent === null ? { step: 'installing' } : { step: 'downloading', percent }; });
-    api.onChanged(async () => (apps = await api.apps()));
+    api.onChanged(async () => (take(await api.apps())));
     // Apps can come and go outside this window.
-    window.addEventListener('focus', async () => { if (!busy && !checking) apps = await api.apps(); });
+    window.addEventListener('focus', async () => { if (!busy && !checking) take(await api.apps()); });
     (async () => {
       info = await api.settings();
       save({}); // the tray learns the language in use
-      apps = await api.apps();
+      take(await api.apps());
       loaded = true;
       await check();
     })();
@@ -141,8 +148,8 @@
       <p class="summary" role="status">{checking ? m.checking : offline ? m.offline : loaded && shown.some((a) => a.installed) && !updates.length ? m.allFresh : updates.length === 1 ? m.updates : ''}</p>
       <ul class="cards">
         {#each shown as a (a.id)}
-          <Card app={a} {m} os={info.os} {theme} work={work[a.id]} failure={failures[a.id]} {busy}
-            oninstall={() => install([a])} onopen={() => open(a)} onremove={() => (removing = a)} onguide={() => (view = 'home')} onpage={(r) => api.page(a.id, r)} />
+          <Card app={a} {m} {language} os={info.os} {theme} work={work[a.id]} failure={failures[a.id]} {busy}
+            oninstall={() => install([a])} onopen={() => open(a)} onremove={() => (removing = a)} onguide={() => { if (a.id === 'home') view = 'home'; else api.page(a.id); }} onpage={(r) => api.page(a.id, r)} />
         {/each}
       </ul>
       {#if desktop && loaded && info.watch === null && shown.some((a) => a.installed)}
