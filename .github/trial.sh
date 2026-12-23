@@ -52,8 +52,10 @@ else
     codesign -dv --arch $a /Applications/Perecix.app/Contents/MacOS/perecix || fail "no signed $a part"
   done
   codesign --verify --deep --strict /Applications/Perecix.app || fail "the bundle is not signed as a whole"
-  downloaded /Applications/Perecix.app perecix-from-a-browser.png
-  open /Applications/Perecix.app; sleep 15
+  # The question is asked about a copy: while it is on the screen, macOS refuses to open the app itself (-10673).
+  cp -R /Applications/Perecix.app "$RUNNER_TEMP/"
+  downloaded "$RUNNER_TEMP/Perecix.app" perecix-from-a-browser.png
+  for i in 1 2 3 4 5; do open /Applications/Perecix.app && break; sleep 3; done; sleep 15
   pgrep -f /Applications/Perecix.app/Contents/MacOS/perecix > /dev/null || fail "it does not run"
   screencapture -x pictures/perecix.png || true
   echo "::notice title=Perecix (macOS)::installed and running"
