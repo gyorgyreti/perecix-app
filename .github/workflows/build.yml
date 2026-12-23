@@ -1,0 +1,88 @@
+# Tests, the Windows and macOS installers, and a trial on a clean machine: the real Perecix Safe is installed, updated
+# and removed with this program's own code, then the Perecix app itself is installed and started.
+# The installers are at the run's page, under "Artifacts".
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Core tests
+        run: cargo test -p hub-core
+      - name: Interface
+        working-directory: app
+        run: |
+          npm ci
+          npm run check
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Installer
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - name: App tests
+        run: cargo test -p perecix --release
+      - uses: actions/upload-artifact@v5
+        with: { name: Perecix-windows, path: "target/release/bundle/nsis/*-setup.exe", if-no-files-found: error }
+      - name: Trial of Safe
+        run: ./.github/trial.ps1 safe
+      - name: Trial of Perecix
+        run: ./.github/trial.ps1 perecix
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: cd app && npm ci && npm run build
+      - run: cargo test --workspace
+
+  macos:
+    needs: windows   # its minutes cost ten times as much
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Core tests
+        run: cargo test -p hub-core
+      - name: Installer
+        working-directory: app
+        run: npm ci && npx tauri build --bundles app,dmg
+      - uses: actions/upload-artifact@v5
+        with: { name: Perecix-mac-apple-silicon, path: "target/release/bundle/dmg/*.dmg", if-no-files-found: error }
+      - name: Trial of Safe
+        run: ./.github/trial.sh safe
+      - name: Trial of Perecix
+        run: ./.github/trial.sh perecix
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }

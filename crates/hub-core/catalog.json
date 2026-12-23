@@ -1,0 +1,37 @@
+{
+  "apps": [
+    {
+      "id": "perecix",
+      "kind": "self",
+      "repo": "https://github.com/gyorgyreti/perecix-app",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMxMTkzRUZDNDdFQTczMTYKUldRV2MrcEgvRDRad2FuMGVMMVBuaU9OM1BHb0tqVzV0Um1XWVpmRkpvUTFrZ1N2bTF5a1lHcTUK",
+      "targets": ["windows-x86_64", "darwin-aarch64"],
+      "windows": { "keys": ["Perecix"], "exe": "perecix.exe" },
+      "macos": { "bundle_id": "hu.perecix.app", "names": ["Perecix.app"] }
+    },
+    {
+      "id": "safe",
+      "kind": "app",
+      "repo": "https://github.com/gyorgyreti/perecix-safe",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFQzU2RTY1QUZFNEI0MEIKUldRTHRPU3ZaVzdGM3Y1VWZQaDZZMFFJMkNvYW9zYlVFZ0lvWTVRNUNaMmd3OTdsNjJGejdBMjAK",
+      "targets": ["windows-x86_64", "darwin-aarch64", "android"],
+      "apk": "perecix-safe-{version}.apk",
+      "windows": { "keys": ["Perecix Safe", "George Safe"], "exe": "george-safe.exe" },
+      "macos": { "bundle_id": "hu.gyorgyreti.georgesafe", "names": ["Perecix Safe.app", "George Safe.app"] }
+    },
+    {
+      "id": "notes",
+      "kind": "app",
+      "repo": "https://github.com/gyorgyreti/perecix-notes",
+      "pubkey": null,
+      "targets": ["windows-x86_64", "darwin-aarch64"]
+    },
+    {
+      "id": "home",
+      "kind": "guide",
+      "repo": "",
+      "pubkey": null,
+      "targets": []
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+/* The colours are the family's (perecix repository, README). */
+:root {
+  --bg: #f7f7f6; --surface: #ffffff; --surface-2: #f4f4f2; --border: #e6e6e3; --border-strong: #d5d5d1;
+  --text: #26282b; --muted: #5b5f64;
+  --accent: #4e7364; --accent-hover: #436557; --accent-line: #4e7364; --on-accent: #ffffff;
+  --accent-soft: #dfeae4; --accent-softer: #eff5f2; --accent-ink: #3a5a4d;
+  --danger: #b91c1c; --danger-bg: #fef2f2; --shade: rgba(20, 20, 20, 0.35);
+  font: 14px/1.45 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  color: var(--text); color-scheme: light; -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='dark'] {
+  --bg: #17191c; --surface: #1d2024; --surface-2: #282c32; --border: #33373d; --border-strong: #474c54;
+  --text: #f2f2ef; --muted: #b4b6b4;
+  --accent: #3f5e52; --accent-hover: #4a6d5f; --accent-line: #7fa997; --on-accent: #e8f2ed;
+  --accent-soft: #2b3d36; --accent-softer: #232e2a; --accent-ink: #a9cdbe;
+  --danger: #f87171; --danger-bg: #2a1215; --shade: rgba(0, 0, 0, 0.55); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); user-select: none; -webkit-user-select: none; cursor: default; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.btn {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn.danger { color: var(--danger); }
+.link { border: 0; padding: 4px 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.icon { width: 36px; height: 36px; border: 0; border-radius: 9px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.icon:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+@media (pointer: coarse) { .btn, .icon { min-height: 44px; min-width: 44px; } }
