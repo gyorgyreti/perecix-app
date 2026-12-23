@@ -126,10 +126,10 @@ mod tests {
     fn what_can_be_installed_where() {
         let c = Catalog::builtin();
         let on = |id: &str, os: &str, arch: &str| c.get(id).unwrap().unavailable(os, arch);
-        for (os, arch) in [("windows", "x86_64"), ("windows", "aarch64"), ("macos", "aarch64"), ("android", "aarch64")] {
+        for (os, arch) in [("windows", "x86_64"), ("windows", "aarch64"), ("macos", "aarch64"), ("macos", "x86_64"), ("android", "aarch64")] {
             assert_eq!(on("safe", os, arch), None, "{os} {arch}");
         }
-        assert_eq!(on("safe", "macos", "x86_64"), Some(Reason::AppleSilicon));
+        assert_eq!(on("notes", "macos", "x86_64"), Some(Reason::AppleSilicon));
         assert_eq!(on("perecix", "macos", "x86_64"), None);
         assert_eq!(on("safe", "windows", "x86"), Some(Reason::System));
         assert_eq!(on("safe", "linux", "x86_64"), Some(Reason::System));

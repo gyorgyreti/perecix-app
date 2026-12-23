@@ -97,6 +97,8 @@ jobs:
         with: { name: Perecix-mac, path: "target/universal-apple-darwin/release/bundle/dmg/*.dmg", if-no-files-found: error }
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
+      - name: Trial of Safe on an Intel Mac
+        run: ./.github/trial.sh safe-intel
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }

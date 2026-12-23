@@ -13,7 +13,18 @@ downloaded() {
   kill "$asked" 2>/dev/null || true
   killall CoreServicesUIAgent 2>/dev/null || true; xattr -d -r com.apple.quarantine "$1" 2>/dev/null || true
 }
-if [ "$1" = safe ]; then
+if [ "$1" = safe-intel ]; then
+  [ "$(uname -m)" = x86_64 ] || fail "this is not an Intel Mac"
+  cargo build -q -p hub-core --example hub
+  SAFE="/Applications/Perecix Safe.app"
+  target/debug/examples/hub install safe || fail "Safe is not installed"
+  lipo -archs "$SAFE/Contents/MacOS/george-safe" | grep -q x86_64 || fail "Safe has no Intel part"
+  target/debug/examples/hub launch safe; sleep 8
+  pgrep -f "$SAFE/Contents/MacOS/george-safe" > /dev/null || fail "Safe does not run"
+  target/debug/examples/hub uninstall safe
+  [ ! -e "$SAFE" ] || fail "still installed"
+  echo "::notice title=Safe (Intel Mac)::installed, started, removed"
+elif [ "$1" = safe ]; then
   cargo build -q -p hub-core --example hub
   hub() { target/debug/examples/hub "$@" || fail "hub $*"; }
   SAFE="/Applications/Perecix Safe.app"; RUN="$SAFE/Contents/MacOS/george-safe"

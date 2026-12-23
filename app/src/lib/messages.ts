@@ -7,7 +7,7 @@ const en = {
     home: 'Air conditioners, lights, cameras and plugs in one place, on your own machine.',
   } as Record<string, string>,
   runsOn: {
-    safe: 'Windows, Mac with Apple silicon, Android',
+    safe: 'Windows, Mac, Android',
     notes: 'Windows, Mac with Apple silicon',
   } as Record<string, string>,
   os: { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iPhone' } as Record<string, string>,
@@ -103,7 +103,7 @@ const hu: typeof en = {
     home: 'Klíma, lámpa, kamera, konnektor egy helyen, a saját gépeden.',
   },
   runsOn: {
-    safe: 'Windows, Apple Siliconos Mac, Android',
+    safe: 'Windows, Mac, Android',
     notes: 'Windows, Apple Siliconos Mac',
   },
   os: en.os,

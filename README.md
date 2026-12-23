@@ -5,10 +5,10 @@
 One app to install the Perecix apps and keep them up to date. It shows what can be installed on this machine, and says
 why for what cannot.
 
-| App | Windows (x64) | Mac (Apple silicon) | Android | Intel Mac, Linux, iPhone |
+| App | Windows (x64) | Mac | Android | Linux, iPhone |
 |---|---|---|---|---|
 | Perecix Safe | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
-| Perecix Notes | its place is ready, waits for its first release | same | – | says why not |
+| Perecix Notes | its place is ready, waits for its first release | same (Apple silicon) | – | says why not |
 | Perecix Home | a guide only | same | same | same |
 
 ## How it works

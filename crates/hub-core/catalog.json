@@ -14,7 +14,7 @@
       "kind": "app",
       "repo": "https://github.com/gyorgyreti/perecix-safe",
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFQzU2RTY1QUZFNEI0MEIKUldRTHRPU3ZaVzdGM3Y1VWZQaDZZMFFJMkNvYW9zYlVFZ0lvWTVRNUNaMmd3OTdsNjJGejdBMjAK",
-      "targets": ["windows-x86_64", "darwin-aarch64", "android"],
+      "targets": ["windows-x86_64", "darwin-aarch64", "darwin-x86_64", "android"],
       "apk": "perecix-safe-{version}.apk",
       "windows": { "keys": ["Perecix Safe", "George Safe"], "exe": "george-safe.exe" },
       "macos": { "bundle_id": "hu.gyorgyreti.georgesafe", "names": ["Perecix Safe.app", "George Safe.app"] }
