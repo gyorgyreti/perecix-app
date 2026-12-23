@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, bundles: nsis }
-          - { os: macos-latest, bundles: "app,dmg" }
+          - { os: macos-15-intel, bundles: "app,dmg", target: "--target universal-apple-darwin", other: aarch64-apple-darwin }   # both kinds of Mac; see build.yml
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.other }}" }
       - uses: Swatinem/rust-cache@v2
       - name: The tag is the program's version
         shell: bash
@@ -41,4 +42,4 @@ jobs:
           projectPath: app
           tagName: v__VERSION__
           releaseName: Perecix __VERSION__
-          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.json
+          args: ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.json

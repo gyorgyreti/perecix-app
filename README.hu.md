@@ -5,7 +5,7 @@
 Egyetlen app, amelyből a Perecix-appok telepíthetők és frissíthetők. Megmutatja, mi tehető fel az adott gépre, és
 megmondja, hogy a többi miért nem.
 
-| App | Windows (x64) | Mac (Apple Silicon) | Android | Linux, iPhone, Inteles Mac |
+| App | Windows (x64) | Mac (Apple Silicon) | Android | Inteles Mac, Linux, iPhone |
 |---|---|---|---|---|
 | Perecix Safe | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Notes | a helye kész, az első kiadására vár | ugyanaz | – | megmondja, miért nem |

@@ -5,7 +5,7 @@
       "kind": "self",
       "repo": "https://github.com/gyorgyreti/perecix-app",
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMxMTkzRUZDNDdFQTczMTYKUldRV2MrcEgvRDRad2FuMGVMMVBuaU9OM1BHb0tqVzV0Um1XWVpmRkpvUTFrZ1N2bTF5a1lHcTUK",
-      "targets": ["windows-x86_64", "darwin-aarch64"],
+      "targets": ["windows-x86_64", "darwin-aarch64", "darwin-x86_64"],
       "windows": { "keys": ["Perecix"], "exe": "perecix.exe" },
       "macos": { "bundle_id": "hu.perecix.app", "names": ["Perecix.app"] }
     },

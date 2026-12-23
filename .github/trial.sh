@@ -21,6 +21,11 @@ if [ "$1" = safe ]; then
   curl -sfL -o "$RUNNER_TEMP/old.tar.gz" https://github.com/gyorgyreti/perecix-safe/releases/download/v0.7.0/Perecix.Safe_aarch64.app.tar.gz
   tar -xzf "$RUNNER_TEMP/old.tar.gz" -C /Applications
   [ "$(version "$SAFE")" = 0.7.0 ] || fail "the old Safe is not there"
+  cp -R "$SAFE" "$RUNNER_TEMP/"
+  downloaded "$RUNNER_TEMP/Perecix Safe.app" safe-0.7.0-from-a-browser.png
+  if target/debug/examples/hub status | grep '^safe .*NotYet'; then
+    echo "::warning title=Safe (macOS)::its newest release has no Mac file yet, so the update was not tried"; exit 0
+  fi
   hub launch safe; sleep 8
   before=$(pgrep -f "$RUN") || fail "the old Safe does not run"
   hub install safe; sleep 5
@@ -29,7 +34,8 @@ if [ "$1" = safe ]; then
   after=$(pgrep -f "$RUN") || fail "Safe was running, but it was not started again"
   [ "$before" != "$after" ] || fail "the old Safe still runs"
   new="$RUNNER_TEMP/new"; mkdir -p "$new"
-  curl -sfL "https://github.com/gyorgyreti/perecix-safe/releases/download/v$v/Perecix.Safe_aarch64.app.tar.gz" | tar -xz -C "$new"
+  url=$(curl -sfL https://github.com/gyorgyreti/perecix-safe/releases/latest/download/latest.json | jq -r '.platforms["darwin-aarch64"].url')
+  curl -sfL "$url" | tar -xz -C "$new"
   diff -r "$new/Perecix Safe.app" "$SAFE" || fail "the bundle is not the released one"
   hub uninstall safe
   [ ! -e "$SAFE" ] || fail "still installed"
@@ -41,7 +47,10 @@ if [ "$1" = safe ]; then
   [ -z "$(find /Applications -maxdepth 1 -name '.perecix-*')" ] || fail "leftovers in Applications"
   echo "::notice title=Safe (macOS)::updated from 0.7.0 to $v while running, removed, installed afresh"
 else
-  cp -R target/release/bundle/macos/Perecix.app /Applications/
+  cp -R target/universal-apple-darwin/release/bundle/macos/Perecix.app /Applications/
+  for a in arm64 x86_64; do
+    codesign -dv --arch $a /Applications/Perecix.app/Contents/MacOS/perecix || fail "no signed $a part"
+  done
   codesign --verify --deep --strict /Applications/Perecix.app || fail "the bundle is not signed as a whole"
   downloaded /Applications/Perecix.app perecix-from-a-browser.png
   open /Applications/Perecix.app; sleep 15

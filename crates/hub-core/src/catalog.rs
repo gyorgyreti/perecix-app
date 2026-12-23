@@ -130,6 +130,7 @@ mod tests {
             assert_eq!(on("safe", os, arch), None, "{os} {arch}");
         }
         assert_eq!(on("safe", "macos", "x86_64"), Some(Reason::AppleSilicon));
+        assert_eq!(on("perecix", "macos", "x86_64"), None);
         assert_eq!(on("safe", "windows", "x86"), Some(Reason::System));
         assert_eq!(on("safe", "linux", "x86_64"), Some(Reason::System));
         assert_eq!(on("safe", "ios", "aarch64"), Some(Reason::System));
