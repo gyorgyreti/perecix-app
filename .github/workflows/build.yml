@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-15-intel]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps: &tests
@@ -138,12 +138,12 @@ jobs:
     steps: *tests
 
   # One installer for both kinds of Mac. It is made on an Intel one: the Apple silicon machines may keep us waiting for
-  # hours.
+  # hours. The tests are here too: a second Mac job often waited longer for a machine than its work took.
   macos:
     needs: plan
     if: needs.plan.outputs.build == 'yes'
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -183,9 +183,28 @@ jobs:
           if-no-files-found: error
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
+      - name: Tests
+        run: cargo test --workspace
+      - name: Trial of Safe
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh safe
+      - name: Trial of Notes
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh fresh notes
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
+
+  # Everything has passed but the Mac, which may have to wait long for a machine: a release can come out without it, and gets
+  # the Mac's files later.
+  tested-without-mac:
+    needs: [plan, tests, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ needs.plan.outputs.depth }}" > depth
+      - uses: actions/upload-artifact@v5
+        with: { name: "tested-${{ needs.plan.outputs.key }}-without-mac", path: depth, overwrite: true }
 
   # Everything has passed: from now on this content can be released.
   tested:

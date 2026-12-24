@@ -57,7 +57,9 @@ An app that is still being made can be there too: with `pubkey` as `null` it is 
    the two lock files).
 2. `Build` makes and tries the installers, side by side. Once it is green, merge.
 3. Push the tag `v<version>` on `main`. `Release` signs, checks and publishes the very files that Build has tried. Nothing
-   is built again, unless something else got to `main` in the meantime.
+   is built again, unless something else got to `main` in the meantime. If only the Mac is missing, because it waits long
+   for a free machine, Windows comes out after five minutes, and the Mac's files are added to the same release later; until
+   then Macs are not offered the update.
 
 **Which number goes up** (X.Y.Z): X if something people are used to stops working; Y for a new feature; Z for fixes and for
 changes of texts. A new app in the list needs no new version.

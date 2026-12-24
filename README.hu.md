@@ -56,7 +56,9 @@ Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” 
    a két lock fájlban).
 2. A `Build` egyszerre építi meg és próbálja ki a telepítőket. Ha zöld, olvaszd be.
 3. Told fel a `v<verzió>` címkét a `main` ágon. A `Release` pontosan a kipróbált fájlokat írja alá, ellenőrzi és adja ki.
-   Semmi nem épül újra, kivéve, ha közben más is került a `main` ágra.
+   Semmi nem épül újra, kivéve, ha közben más is került a `main` ágra. Ha már csak a Mac hiányzik, mert sokáig vár szabad
+   gépre, öt perc múlva a Windows kijön, és a Mac fájljai később kerülnek ugyanabba a kiadásba; addig a Maceken nem jelenik
+   meg a frissítés.
 
 **Melyik szám nő** (X.Y.Z): az X, ha valami megszokott dolog megszűnik; az Y új funkciónál; a Z javításnál és
 szövegváltozásnál. Új app a listában nem igényel új verziót.
