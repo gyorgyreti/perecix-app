@@ -128,11 +128,11 @@ jobs:
         if: always()
         with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
 
-  # The same on Apple silicon. GitHub may have no such machine free for hours, so a release does not wait for it (the same
-  # tests pass on an Intel Mac first), but if it has failed by then, the release stops.
+  # The same on Apple silicon, twice a week: GitHub may have no such machine free for hours, and while a job waits for one,
+  # it takes the place of the other Mac jobs. Before a release the same tests pass on an Intel Mac.
   tests-apple-silicon:
     needs: plan
-    if: needs.plan.outputs.build == 'yes'
+    if: github.event_name == 'schedule'
     runs-on: macos-latest
     timeout-minutes: 20
     steps: *tests
