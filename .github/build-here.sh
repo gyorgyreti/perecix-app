@@ -23,8 +23,6 @@ began=$SECONDS
 say() { printf '%4d s  %s\n' $((SECONDS - began)) "$*"; }
 [ -z "$(git status --porcelain)" ] || { echo "Commit first: the files have to come from a commit."; exit 1; }
 for f in rustup cargo/bin/cargo; do [ -e "$T/$f" ] || { echo "$T/$f is missing, see the README."; exit 1; }; done
-[ ! -e "$W/running" ] || ! kill -0 "$(cat "$W/running")" 2> /dev/null || { echo "It is already running."; exit 1; }
-echo $$ > "$W/running"
 
 commit=$(git rev-parse HEAD); key=$(.github/tested.sh key); draft=local-$key
 if [ -n "$hand" ]; then
@@ -40,7 +38,7 @@ finish() {
     HOME=$user gh release delete "$draft" --yes 2> /dev/null || true
     say "it failed: run all the jobs of Build again, and GitHub makes everything itself"
   fi
-  : > "$W/running"
+  [ "$(cat "$T/running" 2> /dev/null)" != $$ ] || : > "$T/running"
 }
 
 user=$HOME
@@ -49,6 +47,9 @@ export HOME=$T/home RUSTUP_HOME=$T/rustup CARGO_HOME=$T/cargo npm_config_cache=$
 for n in $(ls -d "$user"/.nvm/versions/node/v* 2> /dev/null | sort -V | tail -1); do PATH=$n/bin:$PATH; done  # the newest one
 PATH=$T/cargo/bin:$PATH
 trap finish EXIT
+# One at a time on this computer, of all our apps: emulators that have to share it are too slow for the trials.
+while [ -s "$T/running" ] && kill -0 "$(cat "$T/running")" 2> /dev/null; do say "waiting for another build here"; sleep 10; done
+echo $$ > "$T/running"
 
 # A copy of its own; what was compiled earlier stays in it.
 copy() {
