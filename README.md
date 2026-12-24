@@ -71,4 +71,15 @@ corrected word and a corrected updater too:
 - anything else (installing, signatures, the list of the apps, the updater), a new X or Y, or if it cannot be told: real apps
   are installed, updated and removed with it too.
 
+### Building on our own Mac
+
+GitHub's free Macs are slow, and sometimes there is none. `.github/build-here.sh` makes the Mac's installer on our own Mac,
+runs the tests, and hands it over to Build. Commit, start it, and when it says "push now", push and open the pull request:
+Build makes the rest, waits for the Mac's files, and tries them on a clean Mac of GitHub. Merging and releasing are the same
+as above. If the computer is off, there is nothing to do: Build makes everything itself, only slower. If the script fails,
+*Re-run all jobs* at Build does the same.
+
+The computer has no signing key, and nothing runs on it that GitHub could start. **Never start it on someone else's pull
+request.** It needs `rustup` and `cargo` with both of the Mac's targets in `~/.perecix-build`, and a signed in `gh`.
+
 MIT, see [LICENSE](LICENSE).

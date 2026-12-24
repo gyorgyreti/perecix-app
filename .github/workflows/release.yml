@@ -39,7 +39,7 @@ jobs:
         run: |
           key=$(.github/tested.sh key); echo "key=$key" >> "$GITHUB_OUTPUT"
           build() { gh run list --workflow build.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId,status,conclusion --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"' || true; }
-          started= late= tries=0
+          started= late=
           while run=$(.github/tested.sh find "$key"); [ -z "$run" ]; do
             rest=$(.github/tested.sh find "$key-without-mac")
             if [ -n "$rest" ] && [ "$(gh run view "$rest" --json status --jq .status)" != completed ]; then
@@ -49,11 +49,7 @@ jobs:
             else
               read -r id status conclusion <<< "$(build)" || true
               if [ -n "$id" ] && [ "$status" = completed ] && [ "$conclusion" != success ] && [ "$conclusion" != cancelled ]; then
-                # GitHub may find no free machine for a job (it ends without a step): only such jobs are started again
-                lost=$(gh run view "$id" --json jobs --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | (.steps // [] | length) == 0] | length > 0 and all')
-                tries=$((tries + 1))
-                [ "$lost" = true ] && [ "$tries" -le 3 ] || { echo "::error::Build $id ended with: $conclusion"; exit 1; }
-                gh run rerun "$id" --failed; sleep 30
+                .github/restart-lost.sh "$id" || { echo "::error::Build $id ended with: $conclusion"; exit 1; }
               elif [ -z "$id" ] || [ "$status" = completed ]; then
                 # not tried yet (or a newer push stopped it): it is done here, once
                 [ -z "$started" ] || { echo "::error::Build $id ended with: $conclusion"; exit 1; }
@@ -81,6 +77,7 @@ jobs:
           while run=$(.github/tested.sh find "$key"); [ -z "$run" ]; do
             if [ "$(gh run view ${{ steps.passed.outputs.run }} --json status --jq .status)" = completed ]; then
               sleep 20; run=$(.github/tested.sh find "$key"); [ -z "$run" ] || break
+              if .github/restart-lost.sh ${{ steps.passed.outputs.run }}; then continue; fi
               echo "::error title=macOS::the Mac's build did not pass, so $VERSION is out without it: https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ steps.passed.outputs.run }}"; exit 1
             fi
             sleep 20

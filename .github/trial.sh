@@ -5,6 +5,7 @@ set -eu
 fail() { echo "::error title=Trial::$1"; exit 1; }
 version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Contents/Info.plist" 2>/dev/null || true; }
 mkdir -p pictures
+hub=${HUB:-target/debug/examples/hub}  # made by build-here.sh, if it comes from there
 # as if a browser had saved it: what does the Mac say at the first start?
 downloaded() {
   xattr -w -r com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$1"
@@ -15,24 +16,24 @@ downloaded() {
 }
 # fresh <id>: installed, started and removed on this kind of Mac
 if [ "$1" = fresh ]; then
-  cargo build -q -p hub-core --example hub
+  [ -n "${HUB:-}" ] || cargo build -q -p hub-core --example hub
   case "$2" in safe) app="Perecix Safe"; exe=george-safe;; notes) app="Perecix Notes"; exe=perecix-notes;; *) fail "unknown: $2";; esac
   place="/Applications/$app.app"
-  if target/debug/examples/hub status | grep "^$2 .*NotYet"; then
+  if "$hub" status | grep "^$2 .*NotYet"; then
     echo "::warning title=$app ($(uname -m))::its newest release has no Mac file yet, so it was not tried"; exit 0
   fi
-  target/debug/examples/hub install "$2" || fail "$app is not installed"
+  "$hub" install "$2" || fail "$app is not installed"
   lipo -archs "$place/Contents/MacOS/$exe" | grep -q "$(uname -m)" || fail "$app has no part for $(uname -m)"
-  target/debug/examples/hub launch "$2"; sleep 8
+  "$hub" launch "$2"; sleep 8
   pgrep -f "$place/Contents/MacOS/$exe" > /dev/null || fail "$app does not run"
   screencapture -x "pictures/$2-$(uname -m).png" || true
   v=$(version "$place")
-  target/debug/examples/hub uninstall "$2"
+  "$hub" uninstall "$2"
   [ ! -e "$place" ] || fail "$app is still installed"
   echo "::notice title=$app ($(uname -m))::$v installed, started, removed"
 elif [ "$1" = safe ]; then
-  cargo build -q -p hub-core --example hub
-  hub() { target/debug/examples/hub "$@" || fail "hub $*"; }
+  [ -n "${HUB:-}" ] || cargo build -q -p hub-core --example hub
+  hub() { "$hub" "$@" || fail "hub $*"; }
   SAFE="/Applications/Perecix Safe.app"; RUN="$SAFE/Contents/MacOS/george-safe"
   hub status
   # 0.8.1 was the first one with a part for Intel
@@ -42,7 +43,7 @@ elif [ "$1" = safe ]; then
   [ "$(version "$SAFE")" = "$old" ] || fail "the old Safe is not there"
   cp -R "$SAFE" "$RUNNER_TEMP/"
   downloaded "$RUNNER_TEMP/Perecix Safe.app" "safe-$old-from-a-browser.png"
-  if target/debug/examples/hub status | grep '^safe .*NotYet'; then
+  if "$hub" status | grep '^safe .*NotYet'; then
     echo "::warning title=Safe (macOS)::its newest release has no Mac file yet, so the update was not tried"; exit 0
   fi
   hub launch safe; sleep 8
@@ -66,7 +67,7 @@ elif [ "$1" = safe ]; then
   [ -z "$(find /Applications -maxdepth 1 -name '.perecix-*')" ] || fail "leftovers in Applications"
   echo "::notice title=Safe (macOS)::updated from $old to $v while running, removed, installed afresh"
 else
-  cp -R target/universal-apple-darwin/release/bundle/macos/Perecix.app /Applications/
+  tar -xzf "${2:-target/Perecix_universal.app.tar.gz}" -C /Applications
   for a in arm64 x86_64; do
     codesign -dv --arch $a /Applications/Perecix.app/Contents/MacOS/perecix || fail "no signed $a part"
   done

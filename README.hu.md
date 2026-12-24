@@ -71,4 +71,16 @@ kijavított szó, de egy kijavított frissítő is:
 - minden más (telepítés, aláírás, az appok listája, frissítő), új X vagy Y, vagy ha nem dönthető el: valódi appokat is
   telepít, frissít és eltávolít.
 
+### Építés a saját Macünkön
+
+A GitHub ingyenes Mac gépei lassúak, és néha egy sincs szabad. A `.github/build-here.sh` a saját Macünkön készíti el a Mac
+telepítőjét, lefuttatja a teszteket, és átadja a Buildnek. Commitolj, indítsd el, és amikor kiírja, hogy „push now”, told fel
+az ágat, és nyisd meg a pull requestet: a Build elkészíti a többit, megvárja a Mac fájljait, és a GitHub egy tiszta Macjén
+kipróbálja őket. A beolvasztás és a kiadás ugyanaz, mint fent. Ha a gép ki van kapcsolva, nincs teendő: a Build mindent maga
+készít el, csak lassabban. Ha a script hibázik, a Buildnél a *Re-run all jobs* ugyanezt teszi.
+
+A gépen nincs aláíró kulcs, és semmi olyan nem fut rajta, amit a GitHub indíthatna. **Másvalaki pull requestjén soha ne
+indítsd el.** Kell hozzá a `~/.perecix-build` mappában a `rustup` és a `cargo` a Mac mindkét célrendszerével, és egy
+bejelentkezett `gh`.
+
 MIT, lásd [LICENSE](LICENSE).
