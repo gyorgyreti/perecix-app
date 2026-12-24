@@ -49,6 +49,8 @@ jobs:
             sleep 10
           done
           echo "::notice title=Tried by::https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
+          failed=$(gh run view "$run" --json jobs --jq '[.jobs[] | select(.conclusion == "failure" and (.steps // [] | length) > 0) | .name] | join(", ")')
+          [ -z "$failed" ] || { echo "::error::failed since then: $failed"; exit 1; }
           gh run download "$run" --name Perecix-windows --dir raw/windows
           gh run download "$run" --name Perecix-mac --dir raw/mac
       - run: npm ci

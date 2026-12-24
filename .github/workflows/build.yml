@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps: &tests
@@ -102,7 +102,7 @@ jobs:
         run: ./.github/trial.sh fresh notes
       - uses: actions/upload-artifact@v5
         if: always() && runner.os == 'macOS'
-        with: { name: pictures-safe-macos, path: "pictures/*.png", if-no-files-found: ignore }
+        with: { name: "pictures-safe-macos-${{ runner.arch }}", path: "pictures/*.png", if-no-files-found: ignore }
 
   windows:
     needs: plan
@@ -128,7 +128,9 @@ jobs:
         if: always()
         with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
 
-  tests-macos:
+  # The same on Apple silicon. GitHub may have no such machine free for hours, so a release does not wait for it (the same
+  # tests pass on an Intel Mac first), but if it has failed by then, the release stops.
+  tests-apple-silicon:
     needs: plan
     if: needs.plan.outputs.build == 'yes'
     runs-on: macos-latest
@@ -153,8 +155,8 @@ jobs:
       - name: Installer
         run: |
           (cd app && npm ci && npm run build)
-          # "tauri build" makes the two kinds one after the other. Side by side they take little longer than one: optimising
-          # the whole program at the end of each uses a single processor core.
+          # "tauri build" makes the two kinds one after the other. Side by side they take little longer than one: the last step
+          # of each uses a single processor core.
           export MACOSX_DEPLOYMENT_TARGET=$(jq -r .bundle.macOS.minimumSystemVersion app/src-tauri/tauri.conf.json)
           cargo build --release -p perecix --bins --features tauri/custom-protocol --target aarch64-apple-darwin --target x86_64-apple-darwin
           both=target/universal-apple-darwin/release; mkdir -p $both
@@ -181,16 +183,16 @@ jobs:
           if-no-files-found: error
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
-      - name: Safe and Notes on an Intel Mac
+      - name: Safe, installed afresh
         if: needs.plan.outputs.depth == 'full'
-        run: ./.github/trial.sh fresh safe && ./.github/trial.sh fresh notes
+        run: ./.github/trial.sh fresh safe
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
 
   # Everything has passed: from now on this content can be released.
   tested:
-    needs: [plan, tests, windows, tests-macos, macos]
+    needs: [plan, tests, windows, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
