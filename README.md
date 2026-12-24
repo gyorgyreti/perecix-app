@@ -53,7 +53,20 @@ An app that is still being made can be there too: with `pubkey` as `null` it is 
 
 ### Releasing
 
-Raise the version in `Cargo.toml`, `app/package.json` and `app/src-tauri/tauri.conf.json`, then push the tag `v<version>`.
-Installed copies can only see it when the repository is public.
+1. In the pull request, raise the version in `Cargo.toml`, `app/package.json` and `app/src-tauri/tauri.conf.json` (and in
+   the two lock files).
+2. `Build` makes and tries the installers, side by side. Once it is green, merge.
+3. Push the tag `v<version>` on `main`. `Release` signs, checks and publishes the very files that Build has tried. Nothing
+   is built again, unless something else got to `main` in the meantime.
+
+**Which number goes up** (X.Y.Z): X if something people are used to stops working; Y for a new feature; Z for fixes and for
+changes of texts. A new app in the list needs no new version.
+
+**How deep the trials go** depends on the files changed since the last release (`.github/scope.py`), as a Z version may be a
+corrected word and a corrected updater too:
+
+- only texts, translations or the look: the installers are made and checked, the tests run, and Perecix has to start;
+- anything else (installing, signatures, the list of the apps, the updater), a new X or Y, or if it cannot be told: real apps
+  are installed, updated and removed with it too.
 
 MIT, see [LICENSE](LICENSE).

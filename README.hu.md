@@ -52,7 +52,21 @@ Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” 
 
 ### Kiadás
 
-Emeld a verziót a `Cargo.toml`, az `app/package.json` és az `app/src-tauri/tauri.conf.json` fájlban, majd töltsd fel a
-`v<verzió>` címkét. A telepített példányok csak akkor látják, ha a tároló nyilvános.
+1. A pull requestben emeld a verziót a `Cargo.toml`, az `app/package.json` és az `app/src-tauri/tauri.conf.json` fájlban (és
+   a két lock fájlban).
+2. A `Build` egyszerre építi meg és próbálja ki a telepítőket. Ha zöld, olvaszd be.
+3. Told fel a `v<verzió>` címkét a `main` ágon. A `Release` pontosan a kipróbált fájlokat írja alá, ellenőrzi és adja ki.
+   Semmi nem épül újra, kivéve, ha közben más is került a `main` ágra.
+
+**Melyik szám nő** (X.Y.Z): az X, ha valami megszokott dolog megszűnik; az Y új funkciónál; a Z javításnál és
+szövegváltozásnál. Új app a listában nem igényel új verziót.
+
+**Milyen mély a próba:** az utolsó kiadás óta változott fájlok döntik el (`.github/scope.py`), mert egy Z verzió lehet egy
+kijavított szó, de egy kijavított frissítő is:
+
+- csak szöveg, fordítás vagy megjelenés: elkészülnek és ellenőrzöttek a telepítők, lefutnak a tesztek, és a Perecixnek el
+  kell indulnia;
+- minden más (telepítés, aláírás, az appok listája, frissítő), új X vagy Y, vagy ha nem dönthető el: valódi appokat is
+  telepít, frissít és eltávolít.
 
 MIT, lásd [LICENSE](LICENSE).
