@@ -38,7 +38,7 @@ finish() {
     HOME=$user gh release delete "$draft" --yes 2> /dev/null || true
     say "it failed: run all the jobs of Build again, and GitHub makes everything itself"
   fi
-  [ "$(cat "$T/running" 2> /dev/null)" != $$ ] || : > "$T/running"
+  [ "$(readlink "$T/running")" != $$ ] || rm -f "$T/running"
 }
 
 user=$HOME
@@ -48,8 +48,11 @@ for n in $(ls -d "$user"/.nvm/versions/node/v* 2> /dev/null | sort -V | tail -1)
 PATH=$T/cargo/bin:$PATH
 trap finish EXIT
 # One at a time on this computer, of all our apps: emulators that have to share it are too slow for the trials.
-while [ -s "$T/running" ] && kill -0 "$(cat "$T/running")" 2> /dev/null; do say "waiting for another build here"; sleep 10; done
-echo $$ > "$T/running"
+told=
+until ln -s $$ "$T/running" 2> /dev/null; do
+  if ! kill -0 "$(readlink "$T/running")" 2> /dev/null; then rm -f "$T/running"; continue; fi
+  [ -n "$told" ] || say "waiting for another build here"; told=yes; sleep 5
+done
 
 # A copy of its own; what was compiled earlier stays in it.
 copy() {
