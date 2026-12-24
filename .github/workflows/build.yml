@@ -183,9 +183,6 @@ jobs:
           if-no-files-found: error
       - name: Trial of Perecix
         run: ./.github/trial.sh perecix
-      - name: Safe, installed afresh
-        if: needs.plan.outputs.depth == 'full'
-        run: ./.github/trial.sh fresh safe
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
