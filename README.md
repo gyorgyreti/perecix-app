@@ -82,4 +82,21 @@ as above. If the computer is off, there is nothing to do: Build makes everything
 The computer has no signing key, and nothing runs on it that GitHub could start. **Never start it on someone else's pull
 request.** It needs `rustup` and `cargo` with both of the Mac's targets in `~/.perecix-build`, and a signed in `gh`.
 
+### Building on our own PC
+
+`.github/build-here-windows.sh` is the same for a Windows PC: it makes the Windows installer, runs the tests, and hands the
+files over. Build makes the Mac's installer meanwhile, and tries the Windows one on a clean machine; a release can come out
+before the Mac is ready, as always. Commit, then start it from PowerShell, and push when it says "push now":
+
+```
+& "$env:ProgramFiles\Git\bin\bash.exe" .github/build-here-windows.sh
+```
+
+The installer is not tried on the PC: the trial installs, updates and removes real apps, which may be in use there. What is
+said above about signing keys, someone else's pull requests and failures holds here too. Only one of the two computers should
+work on the same content.
+
+It needs `rustup` and `cargo`, and `jq` and a signed in `gh` in `bin`, all in `~/.perecix-build` (or in the folder named in
+`PERECIX_BUILD`). On the computer itself it needs Git, Node 22 and the C++ tools of Visual Studio.
+
 MIT, see [LICENSE](LICENSE).

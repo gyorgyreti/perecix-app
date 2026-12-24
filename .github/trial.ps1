@@ -1,7 +1,7 @@
 # Only for the CI's throwaway machine: installs and removes real programs.
-param([string]$what)
+param([string]$what, [string]$setup)
 $ErrorActionPreference = "Stop"
-if (-not $env:CI) { throw "only in the CI" }
+if (-not $env:GITHUB_ACTIONS) { throw "only on GitHub's machine" }  # our own PC has the user's apps
 function Fail($m) { echo "::error title=Trial::$m"; exit 1 }
 New-Item -ItemType Directory -Force pictures | Out-Null
 function Picture($name) {
@@ -14,11 +14,11 @@ function Picture($name) {
 $uninstall = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall"
 function Version($name) { (Get-ItemProperty "$uninstall\$name" -ErrorAction SilentlyContinue).DisplayVersion }
 
-$hub = "target\debug\examples\hub.exe"
+$hub = if ($env:HUB) { $env:HUB } else { "target\debug\examples\hub.exe" }  # made by build-here-windows.sh, if it comes from there
 function Hub { & $hub @args; if ($LASTEXITCODE) { Fail "hub $args" } }
 
 if ($what -eq "notes") {
-  cargo build -q -p hub-core --example hub
+  if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
   Hub install notes
   $v = Version "Perecix Notes"
   if (-not $v) { Fail "Notes is not installed" }
@@ -31,7 +31,7 @@ if ($what -eq "notes") {
   if (Test-Path "$env:LOCALAPPDATA\Perecix Notes\perecix-notes.exe") { Fail "the program of Notes stayed" }
   echo "::notice title=Notes (Windows)::$v installed, started, removed"
 } elseif ($what -eq "safe") {
-  cargo build -q -p hub-core --example hub
+  if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
   Hub status
   $old = Join-Path $env:RUNNER_TEMP "old.exe"
   Invoke-WebRequest https://github.com/gyorgyreti/perecix-safe/releases/download/v0.7.0/Perecix.Safe_0.7.0_x64-setup.exe -OutFile $old
@@ -56,7 +56,8 @@ if ($what -eq "notes") {
   if (-not (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "Perecix Safe.lnk")) { Fail "no Start menu entry" }
   echo "::notice title=Safe (Windows)::updated from 0.7.0 to $v while running, removed, installed afresh"
 } else {
-  $setup = (Get-ChildItem target\release\bundle\nsis\*-setup.exe)[0].FullName
+  if (-not $setup) { $setup = "target\release\bundle\nsis\*-setup.exe" }
+  $setup = (Get-Item $setup)[0].FullName
   Start-Process $setup -ArgumentList "/S" -Wait
   $exe = "$env:LOCALAPPDATA\Perecix\perecix.exe"
   if (-not (Test-Path $exe)) { Fail "no $exe" }

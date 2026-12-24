@@ -83,4 +83,22 @@ A gépen nincs aláíró kulcs, és semmi olyan nem fut rajta, amit a GitHub ind
 indítsd el.** Kell hozzá a `~/.perecix-build` mappában a `rustup` és a `cargo` a Mac mindkét célrendszerével, és egy
 bejelentkezett `gh`.
 
+### Építés a saját PC-nken
+
+A `.github/build-here-windows.sh` ugyanez windowsos gépre: elkészíti a windowsos telepítőt, lefuttatja a teszteket, majd
+átadja a fájlokat. A Build közben elkészíti a Mac telepítőjét, és egy tiszta gépen kipróbálja a windowsost; a kiadás most is
+megjelenhet, mielőtt a Mac elkészül. Commitolj, indítsd el PowerShellből, és ha kiírja, hogy „push now”, told fel az ágat:
+
+```
+& "$env:ProgramFiles\Git\bin\bash.exe" .github/build-here-windows.sh
+```
+
+A telepítőt a PC-n nem próbálja ki: a próba valódi appokat telepít, frissít és távolít el, amelyeket ott épp használhatnak.
+Amit fent az aláíró kulcsról, a mások pull requestjéről és a hibákról írtunk, itt is érvényes. Ugyanazon a tartalmon a két gép
+közül csak az egyik dolgozzon.
+
+Kell hozzá a `rustup` és a `cargo`, valamint a `bin` mappában a `jq` és egy bejelentkezett `gh`, mind a `~/.perecix-build`
+mappában (vagy abban, amelyet a `PERECIX_BUILD` megad). Magán a gépen a Git, a Node 22 és a Visual Studio C++-eszközei
+kellenek.
+
 MIT, lásd [LICENSE](LICENSE).
