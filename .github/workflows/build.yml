@@ -37,10 +37,14 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write   # without it the draft of build-here.sh can't be seen; a pull request from a fork never gets it
+      actions: read
     outputs:
       key: ${{ steps.plan.outputs.key }}
       build: ${{ steps.plan.outputs.build }}
       depth: ${{ steps.plan.outputs.depth }}
+      here: ${{ steps.plan.outputs.here }}
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -61,6 +65,10 @@ jobs:
             fi ;;
           esac
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          # is our own Mac working on it?
+          if [ -z "$FULL" ] && gh release view "local-$key" > /dev/null 2>&1; then
+            echo "here=yes" >> "$GITHUB_OUTPUT"; echo "::notice title=Our own Mac::the Mac's installer comes from there"
+          fi
 
   tests:
     needs: plan
@@ -141,7 +149,7 @@ jobs:
   # hours. The tests are here too: a second Mac job often waited longer for a machine than its work took.
   macos:
     needs: plan
-    if: needs.plan.outputs.build == 'yes'
+    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here != 'yes'
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -154,26 +162,8 @@ jobs:
         with: { save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - name: Installer
         run: |
-          (cd app && npm ci && npm run build)
-          # "tauri build" makes the two kinds one after the other. Side by side they take little longer than one: the last step
-          # of each uses a single processor core.
-          export MACOSX_DEPLOYMENT_TARGET=$(jq -r .bundle.macOS.minimumSystemVersion app/src-tauri/tauri.conf.json)
-          cargo build --release -p perecix --bins --features tauri/custom-protocol --target aarch64-apple-darwin --target x86_64-apple-darwin
-          both=target/universal-apple-darwin/release; mkdir -p $both
-          lipo -create -output $both/perecix target/{aarch64,x86_64}-apple-darwin/release/perecix
-          for kind in arm64 x86_64; do
-            [ "$(otool -arch $kind -l $both/perecix | awk '$1 == "minos" || ($1 == "version" && v) {print $2; exit} /LC_VERSION_MIN_MACOSX/ {v=1}')" = "$MACOSX_DEPLOYMENT_TARGET" ] || { echo "::error title=macOS::the $kind part does not start on macOS $MACOSX_DEPLOYMENT_TARGET"; exit 1; }
-          done
-          cd app
-          # now and then macOS does not let go of the disk image ("Resource busy"): only the packing is tried again
-          for i in 1 2 3; do
-            npx tauri bundle --target universal-apple-darwin --bundles app,dmg && exit 0
-            hdiutil info | awk '/^\/dev\/disk[0-9]+[ \t]/ {print $1}' | xargs -n1 hdiutil detach -force || true
-            rm -f ../target/universal-apple-darwin/release/bundle/macos/rw.*.dmg; sleep 10
-          done
-          exit 1
-      - name: The package installed copies update from
-        run: COPYFILE_DISABLE=1 tar -czf target/Perecix_universal.app.tar.gz -C target/universal-apple-darwin/release/bundle/macos Perecix.app
+          (cd app && npm ci)
+          .github/mac-installer.sh
       - uses: actions/upload-artifact@v5
         with:
           name: Perecix-mac
@@ -195,10 +185,70 @@ jobs:
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
 
+  # What our own Mac has made and tested (build-here.sh), tried with real apps on a clean one.
+  from-our-mac:
+    needs: plan
+    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      DRAFT: local-${{ needs.plan.outputs.key }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait for it
+        run: |
+          until gh release download "$DRAFT" --pattern ready.json --dir mac 2> /dev/null; do
+            gh release view "$DRAFT" > /dev/null || { echo "::error title=Our own Mac::it has given up. Run all the jobs again, and GitHub makes everything"; exit 1; }
+            sleep 5
+          done
+          gh release download "$DRAFT" --dir mac --clobber
+          cat mac/ready.json
+          mkdir package tests && mv mac/*.dmg mac/*.app.tar.gz package/ && mv mac/hub tests/
+      - uses: actions/upload-artifact@v5
+        with: { name: Perecix-mac, path: package/*, if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        with: { name: hub, path: tests/*, if-no-files-found: error }
+      - run: gh release delete "$DRAFT" --yes
+
+  # It asks for a machine at once, as few Macs are free at a time, and waits on that for the files.
+  macos-trial:
+    needs: plan
+    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here == 'yes'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      HUB: tests/hub
+    steps:
+      - uses: actions/checkout@v5
+      - name: Wait for the files
+        run: |
+          until gh run download "$GITHUB_RUN_ID" --name hub --dir tests 2> /dev/null; do
+            [ "$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.name == "from-our-mac") | .conclusion')" != failure ] || { echo "::error::the files have not come"; exit 1; }
+            sleep 5
+          done
+          gh run download "$GITHUB_RUN_ID" --name Perecix-mac --dir package
+      - name: Trial of Perecix
+        run: |
+          chmod +x "$HUB"
+          hdiutil verify -quiet package/*.dmg
+          .github/trial.sh perecix package/*.app.tar.gz
+      - name: Trial of Safe
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh safe
+      - name: Trial of Notes
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh fresh notes
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
+
   # Everything has passed but the Mac, which may have to wait long for a machine: a release can come out without it, and gets
   # the Mac's files later.
   tested-without-mac:
-    needs: [plan, tests, windows]
+    needs: [plan, tests, windows, from-our-mac]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.windows.result == 'success' && (needs.from-our-mac.result == 'success' || needs.plan.outputs.here != 'yes') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -208,7 +258,8 @@ jobs:
 
   # Everything has passed: from now on this content can be released.
   tested:
-    needs: [plan, tests, windows, macos]
+    needs: [plan, tests, windows, macos, macos-trial]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.windows.result == 'success' && (needs.macos.result == 'success' || needs.macos-trial.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
