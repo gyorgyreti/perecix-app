@@ -35,11 +35,13 @@ elif [ "$1" = safe ]; then
   hub() { target/debug/examples/hub "$@" || fail "hub $*"; }
   SAFE="/Applications/Perecix Safe.app"; RUN="$SAFE/Contents/MacOS/george-safe"
   hub status
-  curl -sfL -o "$RUNNER_TEMP/old.tar.gz" https://github.com/gyorgyreti/perecix-safe/releases/download/v0.7.0/Perecix.Safe_aarch64.app.tar.gz
+  # 0.8.1 was the first one with a part for Intel
+  if [ "$(uname -m)" = arm64 ]; then old=0.7.0 kind=aarch64; else old=0.8.1 kind=universal; fi
+  curl -sfL -o "$RUNNER_TEMP/old.tar.gz" "https://github.com/gyorgyreti/perecix-safe/releases/download/v$old/Perecix.Safe_$kind.app.tar.gz"
   tar -xzf "$RUNNER_TEMP/old.tar.gz" -C /Applications
-  [ "$(version "$SAFE")" = 0.7.0 ] || fail "the old Safe is not there"
+  [ "$(version "$SAFE")" = "$old" ] || fail "the old Safe is not there"
   cp -R "$SAFE" "$RUNNER_TEMP/"
-  downloaded "$RUNNER_TEMP/Perecix Safe.app" safe-0.7.0-from-a-browser.png
+  downloaded "$RUNNER_TEMP/Perecix Safe.app" "safe-$old-from-a-browser.png"
   if target/debug/examples/hub status | grep '^safe .*NotYet'; then
     echo "::warning title=Safe (macOS)::its newest release has no Mac file yet, so the update was not tried"; exit 0
   fi
@@ -47,7 +49,7 @@ elif [ "$1" = safe ]; then
   before=$(pgrep -f "$RUN") || fail "the old Safe does not run"
   hub install safe; sleep 5
   v=$(version "$SAFE")
-  [ -n "$v" ] && [ "$v" != 0.7.0 ] || fail "not updated: $v"
+  [ -n "$v" ] && [ "$v" != "$old" ] || fail "not updated: $v"
   after=$(pgrep -f "$RUN") || fail "Safe was running, but it was not started again"
   [ "$before" != "$after" ] || fail "the old Safe still runs"
   new="$RUNNER_TEMP/new"; mkdir -p "$new"
@@ -62,7 +64,7 @@ elif [ "$1" = safe ]; then
   hub launch safe; sleep 5; pgrep -f "$RUN" > /dev/null || fail "the fresh Safe does not start"
   downloaded "$new/Perecix Safe.app" safe-from-a-browser.png
   [ -z "$(find /Applications -maxdepth 1 -name '.perecix-*')" ] || fail "leftovers in Applications"
-  echo "::notice title=Safe (macOS)::updated from 0.7.0 to $v while running, removed, installed afresh"
+  echo "::notice title=Safe (macOS)::updated from $old to $v while running, removed, installed afresh"
 else
   cp -R target/universal-apple-darwin/release/bundle/macos/Perecix.app /Applications/
   for a in arm64 x86_64; do
