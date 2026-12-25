@@ -9,6 +9,7 @@ why for what cannot.
 |---|---|---|---|---|
 | Perecix Safe | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Notes | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
+| Perecix Capture | installs, updates, removes | installs, updates, removes | says why not | same |
 | Perecix Home | a guide only | same | same | same |
 
 ## How it works
@@ -38,7 +39,7 @@ cargo run -p hub-core --example hub status           # the core without the wind
 ```
 
 `Build` (GitHub Actions) makes both installers on every push, and tries them on clean machines: it updates the real Safe
-from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and removes Notes, then installs and opens Perecix itself.
+from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and removes Notes and Capture, then installs and opens Perecix itself.
 
 ### Adding an app
 

@@ -225,6 +225,10 @@ mod tests {
             assert_eq!(on("safe", os, arch), None, "{os} {arch}");
             assert_eq!(on("notes", os, arch), None, "{os} {arch}");
         }
+        for (os, arch) in [("windows", "x86_64"), ("macos", "aarch64"), ("macos", "x86_64")] {
+            assert_eq!(on("capture", os, arch), None, "{os} {arch}");
+        }
+        assert_eq!(on("capture", "android", "aarch64"), Some(Reason::System));
         assert_eq!(on("perecix", "macos", "x86_64"), None);
         assert_eq!(on("safe", "windows", "x86"), Some(Reason::System));
         assert_eq!(on("safe", "linux", "x86_64"), Some(Reason::System));

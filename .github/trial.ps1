@@ -17,19 +17,20 @@ function Version($name) { (Get-ItemProperty "$uninstall\$name" -ErrorAction Sile
 $hub = if ($env:HUB) { $env:HUB } else { "target\debug\examples\hub.exe" }  # made by build-here-windows.sh, if it comes from there
 function Hub { & $hub @args; if ($LASTEXITCODE) { Fail "hub $args" } }
 
-if ($what -eq "notes") {
+if ($what -in "notes", "capture") {
+  $name = @{ notes = "Notes"; capture = "Capture" }[$what]
   if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
-  Hub install notes
-  $v = Version "Perecix Notes"
-  if (-not $v) { Fail "Notes is not installed" }
-  Hub launch notes
+  Hub install $what
+  $v = Version "Perecix $name"
+  if (-not $v) { Fail "$name is not installed" }
+  Hub launch $what
   Start-Sleep 10
-  if (-not (Get-Process perecix-notes -ErrorAction SilentlyContinue)) { Fail "Notes does not run" }
-  Picture "notes"
-  Hub uninstall notes
-  if (Version "Perecix Notes") { Fail "Notes is still installed" }
-  if (Test-Path "$env:LOCALAPPDATA\Perecix Notes\perecix-notes.exe") { Fail "the program of Notes stayed" }
-  echo "::notice title=Notes (Windows)::$v installed, started, removed"
+  if (-not (Get-Process "perecix-$what" -ErrorAction SilentlyContinue)) { Fail "$name does not run" }
+  Picture $what
+  Hub uninstall $what
+  if (Version "Perecix $name") { Fail "$name is still installed" }
+  if (Test-Path "$env:LOCALAPPDATA\Perecix $name\perecix-$what.exe") { Fail "the program of $name stayed" }
+  echo "::notice title=$name (Windows)::$v installed, started, removed"
 } elseif ($what -eq "safe") {
   if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
   Hub status

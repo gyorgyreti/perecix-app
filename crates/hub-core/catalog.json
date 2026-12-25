@@ -1,5 +1,5 @@
 {
-  "serial": 1,
+  "serial": 2,
   "apps": [
     {
       "id": "perecix",
@@ -31,6 +31,23 @@
       "apk": "perecix-notes-{version}.apk",
       "windows": { "keys": ["Perecix Notes"], "exe": "perecix-notes.exe" },
       "macos": { "bundle_id": "hu.perecix.notes", "names": ["Perecix Notes.app"] }
+    },
+    {
+      "id": "capture",
+      "about": { "en": "A picture of anything on your screen, with arrows, text and torn edges.", "hu": "Kép bármiről a képernyődön, nyíllal, szöveggel, tépett széllel." },
+      "kind": "app",
+      "repo": "https://github.com/gyorgyreti/perecix-capture",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYyNkQyRjU2OTc0RDAzRjcKUldUM0EwMlhWaTl0OHNiSEg1L3ZTdE9qUUttRVVxNWl2aFBwd1d2TjNRMlBnTkxwMkJYMVp3bU0K",
+      "targets": ["windows-x86_64", "darwin-aarch64", "darwin-x86_64"],
+      "windows": { "keys": ["Perecix Capture"], "exe": "perecix-capture.exe" },
+      "macos": { "bundle_id": "hu.perecix.capture", "names": ["Perecix Capture.app"] },
+      "logo": {
+        "line": "M72 48V128H152M48 72H102M128 98V152",
+        "whole": "M72 48V128H152M48 72H128V152",
+        "gap": ["M102 72H128", "M128 98V72"],
+        "dot": [128, 72],
+        "status": [100, 100]
+      }
     },
     {
       "id": "home",
