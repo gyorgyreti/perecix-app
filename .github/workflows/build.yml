@@ -111,12 +111,19 @@ jobs:
         if: runner.os == 'Windows' && needs.plan.outputs.depth == 'full'
         shell: pwsh
         run: ./.github/trial.ps1 notes
+      - name: Trial of Capture (Windows)
+        if: runner.os == 'Windows' && needs.plan.outputs.depth == 'full'
+        shell: pwsh
+        run: ./.github/trial.ps1 capture
       - name: Trial of Safe (macOS)
         if: runner.os == 'macOS' && needs.plan.outputs.depth == 'full'
         run: ./.github/trial.sh safe
       - name: Trial of Notes (macOS)
         if: runner.os == 'macOS' && needs.plan.outputs.depth == 'full'
         run: ./.github/trial.sh fresh notes
+      - name: Trial of Capture (macOS)
+        if: runner.os == 'macOS' && needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh fresh capture
       - uses: actions/upload-artifact@v5
         if: always() && runner.os == 'macOS'
         with: { name: "pictures-safe-macos-${{ runner.arch }}", path: "pictures/*.png", if-no-files-found: ignore }
@@ -190,6 +197,9 @@ jobs:
       - name: Trial of Notes
         if: needs.plan.outputs.depth == 'full'
         run: ./.github/trial.sh fresh notes
+      - name: Trial of Capture
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh fresh capture
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }
@@ -250,6 +260,10 @@ jobs:
         if: needs.plan.outputs.depth == 'full'
         shell: pwsh
         run: ./.github/trial.ps1 notes
+      - name: Trial of Capture
+        if: needs.plan.outputs.depth == 'full'
+        shell: pwsh
+        run: ./.github/trial.ps1 capture
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
@@ -282,6 +296,9 @@ jobs:
       - name: Trial of Notes
         if: needs.plan.outputs.depth == 'full'
         run: ./.github/trial.sh fresh notes
+      - name: Trial of Capture
+        if: needs.plan.outputs.depth == 'full'
+        run: ./.github/trial.sh fresh capture
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-macos, path: "pictures/*.png", if-no-files-found: ignore }

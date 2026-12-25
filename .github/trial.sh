@@ -17,7 +17,7 @@ downloaded() {
 # fresh <id>: installed, started and removed on this kind of Mac
 if [ "$1" = fresh ]; then
   [ -n "${HUB:-}" ] || cargo build -q -p hub-core --example hub
-  case "$2" in safe) app="Perecix Safe"; exe=george-safe;; notes) app="Perecix Notes"; exe=perecix-notes;; *) fail "unknown: $2";; esac
+  case "$2" in safe) app="Perecix Safe"; exe=george-safe;; notes) app="Perecix Notes"; exe=perecix-notes;; capture) app="Perecix Capture"; exe=perecix-capture;; *) fail "unknown: $2";; esac
   place="/Applications/$app.app"
   if "$hub" status | grep "^$2 .*NotYet"; then
     echo "::warning title=$app ($(uname -m))::its newest release has no Mac file yet, so it was not tried"; exit 0

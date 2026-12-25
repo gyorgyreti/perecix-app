@@ -9,6 +9,7 @@ megmondja, hogy a többi miért nem.
 |---|---|---|---|---|
 | Perecix Safe | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Notes | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
+| Perecix Capture | telepít, frissít, eltávolít | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz |
 | Perecix Home | csak ismertető | ugyanaz | ugyanaz | ugyanaz |
 
 ## Hogyan működik
@@ -37,7 +38,7 @@ cargo run -p hub-core --example hub status           # a mag, ablak nélkül
 ```
 
 A `Build` (GitHub Actions) minden feltöltésnél elkészíti a két telepítőt, és tiszta gépen ki is próbálja: a valódi Safe-et
-futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
+futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest és a Capture-t telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
 
 ### Új app felvétele
 
