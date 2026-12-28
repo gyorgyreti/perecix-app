@@ -67,6 +67,7 @@ copy() {
   git -C "$W/$1" fetch -q --tags --force "$repo" "$commit"
   git -C "$W/$1" checkout -q --force --detach "$commit"
   cd "$W/$1"
+  [ "$(git rev-parse HEAD)" = "$commit" ] || exit 1
   if ! cmp -s app/package-lock.json app/node_modules/.made-from; then (cd app && npm ci); cp app/package-lock.json app/node_modules/.made-from; fi
 }
 # Runs a step in the background, its output goes to a file.

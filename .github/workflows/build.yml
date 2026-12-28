@@ -46,7 +46,7 @@ jobs:
       key: ${{ steps.plan.outputs.key }}
       build: ${{ steps.plan.outputs.build }}
       depth: ${{ steps.plan.outputs.depth }}
-      here: ${{ steps.plan.outputs.here }}     # mac, windows, or nothing: the computer of our own that is working on it
+      here: ${{ steps.plan.outputs.here }}
       draft: ${{ steps.plan.outputs.draft }}
     steps:
       - uses: actions/checkout@v5
@@ -68,6 +68,15 @@ jobs:
             fi ;;
           esac
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          # Deploy pins the selected local steps to a unique build ref.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF_NAME" =~ ^deploy-[a-f0-9]{32}-([wma]+|none)$ ]]; then
+            flags=${BASH_REMATCH[1]}
+            here=()
+            if [[ "$flags" == *w* ]]; then here+=(windows); fi
+            if [[ "$flags" == *m* ]]; then here+=(mac); fi
+            echo "here=${here[*]}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # is a computer of our own working on it?
           if [ -z "$FULL" ]; then
             for at in "mac local-$key" "windows local-windows-$key"; do
@@ -85,7 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         # our own PC has run the Windows ones already, if the files come from there
-        os: ${{ fromJSON(needs.plan.outputs.here == 'windows' && '["ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
+        os: ${{ fromJSON(contains(needs.plan.outputs.here, 'windows') && '["ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps: &tests
@@ -130,7 +139,7 @@ jobs:
 
   windows:
     needs: plan
-    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here != 'windows'
+    if: needs.plan.outputs.build == 'yes' && contains(needs.plan.outputs.here, 'windows') == false
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -165,7 +174,7 @@ jobs:
   # hours. The tests are here too: a second Mac job often waited longer for a machine than its work took.
   macos:
     needs: plan
-    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here != 'mac'
+    if: needs.plan.outputs.build == 'yes' && contains(needs.plan.outputs.here, 'mac') == false
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -216,29 +225,74 @@ jobs:
       DRAFT: ${{ needs.plan.outputs.draft }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Wait for it
+      - uses: actions/checkout@v5
+      - name: Verify local packages
+        env:
+          HERE: ${{ needs.plan.outputs.here }}
+          KEY: ${{ needs.plan.outputs.key }}
         run: |
-          until gh release download "$DRAFT" --pattern ready.json --dir made 2> /dev/null; do
-            gh release view "$DRAFT" > /dev/null || { echo "::error title=Our own computer::it has given up. Run all the jobs again, and GitHub makes everything"; exit 1; }
-            sleep 5
-          done
-          gh release download "$DRAFT" --dir made --clobber
-          cat made/ready.json
-          mkdir package tests
-          case ${{ needs.plan.outputs.here }} in
-            mac) mv made/*.dmg made/*.app.tar.gz package/; mv made/hub tests/ ;;
-            windows) mv made/*-setup.exe package/; mv made/hub.exe tests/ ;;
-          esac
+          mkdir -p windows mac tests
+          if [[ "$GITHUB_REF_NAME" =~ ^deploy-([a-f0-9]{32})- ]]; then
+            id=${BASH_REMATCH[1]}
+            for part in $HERE; do
+              tag="input-$id-$part"
+              gh release view "$tag" --json isDraft --jq .isDraft | grep -qx true
+              gh release download "$tag" --dir "made/$part"
+              (
+                cd "made/$part"
+                jq -e --arg sha "$GITHUB_SHA" --arg key "$KEY" --arg part "$part" '
+                  .commit == $sha and .key == $key and .platform == $part and
+                  (.files | length > 0) and
+                  (.files | to_entries | all(.key | test("^[A-Za-z0-9_+.()-]+$"))) and
+                  (.files | to_entries | all(.value | test("^[a-f0-9]{64}$")))' ready.json
+                diff <(jq -r '.files | keys[]' ready.json | sort) <(find . -maxdepth 1 -type f ! -name ready.json -printf '%f\n' | sort)
+                jq -r '.files | to_entries[] | "\(.value)  \(.key)"' ready.json | sha256sum -c -
+              )
+            done
+          else
+            # Preserve single-host handoff for standalone scripts.
+            until gh release download "$DRAFT" --pattern ready.json --dir legacy 2> /dev/null; do
+              gh release view "$DRAFT" > /dev/null || exit 1
+              sleep 5
+            done
+            gh release download "$DRAFT" --dir legacy --clobber
+            mkdir -p made
+            for part in $HERE; do cp -r legacy "made/$part"; done
+          fi
+          if [[ "$HERE" == *mac* ]]; then
+            mv made/mac/*.dmg made/mac/*.app.tar.gz mac/
+            mv made/mac/hub tests/
+          fi
+          if [[ "$HERE" == *windows* ]]; then
+            mv made/windows/*-setup.exe windows/
+            mv made/windows/hub.exe tests/
+          fi
       - uses: actions/upload-artifact@v5
-        with: { name: "Perecix-${{ needs.plan.outputs.here }}", path: package/*, if-no-files-found: error }
+        if: contains(needs.plan.outputs.here, 'windows')
+        with: { name: Perecix-windows, path: "windows/*", if-no-files-found: error }
       - uses: actions/upload-artifact@v5
-        with: { name: hub, path: tests/*, if-no-files-found: error }
-      - run: gh release delete "$DRAFT" --yes
+        if: contains(needs.plan.outputs.here, 'mac')
+        with: { name: Perecix-mac, path: "mac/*", if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        if: contains(needs.plan.outputs.here, 'windows')
+        with: { name: hub-windows, path: "tests/hub.exe", if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        if: contains(needs.plan.outputs.here, 'mac')
+        with: { name: hub-mac, path: "tests/hub", if-no-files-found: error }
+      - name: Remove consumed drafts
+        env:
+          HERE: ${{ needs.plan.outputs.here }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^deploy-([a-f0-9]{32})- ]]; then
+            id=${BASH_REMATCH[1]}
+            for part in $HERE; do gh release delete "input-$id-$part" --yes; done
+          else
+            gh release delete "$DRAFT" --yes
+          fi
 
-  # The trials of the jobs "tests" and "windows", with what our own PC has made.
   windows-trial:
     needs: [plan, from-our-computer]
-    if: needs.plan.outputs.here == 'windows'
+    if: contains(needs.plan.outputs.here, 'windows')
     runs-on: windows-latest
     timeout-minutes: 20
     env:
@@ -248,7 +302,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: Perecix-windows, path: package }
       - uses: actions/download-artifact@v5
-        with: { name: hub, path: tests }
+        with: { name: hub-windows, path: tests }
       - name: Trial of Perecix
         shell: pwsh
         run: ./.github/trial.ps1 perecix package\*-setup.exe
@@ -271,7 +325,7 @@ jobs:
   # It asks for a machine at once, as few Macs are free at a time, and waits on that for the files.
   macos-trial:
     needs: plan
-    if: needs.plan.outputs.build == 'yes' && needs.plan.outputs.here == 'mac'
+    if: needs.plan.outputs.build == 'yes' && contains(needs.plan.outputs.here, 'mac')
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
@@ -280,7 +334,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Wait for the files
         run: |
-          until gh run download "$GITHUB_RUN_ID" --name hub --dir tests 2> /dev/null; do
+          until gh run download "$GITHUB_RUN_ID" --name hub-mac --dir tests 2> /dev/null; do
             [ "$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.name == "from-our-computer") | .conclusion')" != failure ] || { echo "::error::the files have not come"; exit 1; }
             sleep 5
           done

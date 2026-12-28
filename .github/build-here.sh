@@ -44,7 +44,7 @@ finish() {
 
 user=$HOME
 # The tools keep their own things in the same folder, not in the user's.
-export HOME=$T/home RUSTUP_HOME=$T/rustup CARGO_HOME=$T/cargo npm_config_cache=$T/npm CI=true
+export HOME=${PERECIX_TEST_HOME:-$T/home} RUSTUP_HOME=$T/rustup CARGO_HOME=$T/cargo npm_config_cache=$T/npm CI=true
 for n in $(ls -d "$user"/.nvm/versions/node/v* 2> /dev/null | sort -V | tail -1); do PATH=$n/bin:$PATH; done  # the newest one
 PATH=$T/cargo/bin:$PATH
 trap finish EXIT
@@ -61,6 +61,7 @@ copy() {
   git -C "$W/$1" fetch -q --tags --force "$repo" "$commit"
   git -C "$W/$1" checkout -q --force --detach "$commit"
   cd "$W/$1"
+  [ "$(git rev-parse HEAD)" = "$commit" ] || exit 1
   if ! cmp -s app/package-lock.json app/node_modules/.made-from; then (cd app && npm ci); cp app/package-lock.json app/node_modules/.made-from; fi
 }
 # Runs a step in the background, its output goes to a file.
