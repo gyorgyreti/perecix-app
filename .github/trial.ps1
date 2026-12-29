@@ -1,7 +1,7 @@
 # Only for the CI's throwaway machine: installs and removes real programs.
 param([string]$what, [string]$setup)
 $ErrorActionPreference = "Stop"
-if (-not $env:GITHUB_ACTIONS) { throw "only on GitHub's machine" }  # our own PC has the user's apps
+if ($env:GITHUB_ACTIONS -ne "true" -and -not ($env:PERECIX_GUEST -eq "1" -and (Test-Path -LiteralPath 'C:\ProgramData\perecix-disposable' -PathType Leaf))) { throw "Requires a disposable desktop" }
 function Fail($m) { echo "::error title=Trial::$m"; exit 1 }
 New-Item -ItemType Directory -Force pictures | Out-Null
 function Picture($name) {
