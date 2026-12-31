@@ -46,9 +46,9 @@ futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest és
 2. Bejegyzés a `catalog.json`-ban: `about` (angolul és magyarul), `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az
    exe), `macos` (csomagazonosító, csomagnév), `logo` (a jel rajza, ha a `perecix-logo.js` még nem ismeri). Ha csak újabb
    Perecix tudja kezelni: `needs` (a legkisebb verzió).
-3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. A telepített Perecixek a következő kereséskor veszik át
-   az új listát, ha már alá van írva és kint van. A `List` munkafolyamat most csak kézzel indul, és semmit nem ad ki:
-   főpróba.
+3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. Utána indítsd el kézzel a `List` munkafolyamatot a `main`
+   ágon, bejelölt *publish* mezővel: aláírja és kiadja a listát, a telepített Perecixek a következő kereséskor átveszik.
+   A *publish* nélkül csak főpróba.
 
 Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” felirattal látszik.
 

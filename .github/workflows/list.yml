@@ -1,10 +1,15 @@
 # The list of the apps (crates/hub-core/catalog.json) reaches the installed copies from here, without a new version of
-# Perecix: once a Build of main has passed, a list with a higher serial is signed and put on the release "catalog".
-# Started by hand it is a rehearsal: it signs and checks the list but publishes nothing.
+# Perecix. It is started by hand, on main: a list with a higher serial is tested, signed and put on the release "catalog".
+# Without "publish" it is a rehearsal, on any branch: it signs and checks the list but publishes nothing.
 name: List
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the list (only from main; otherwise it is a rehearsal)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -13,15 +18,17 @@ concurrency: list
 
 jobs:
   list:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
+      PUBLISH: ${{ inputs.publish }}
     steps:
+      - name: Only main can be published
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: echo "::error::start it on main to publish"; exit 1
       - uses: actions/checkout@v5
-        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
       - name: Is it newer than the published one?
         id: new
         run: |
@@ -35,7 +42,7 @@ jobs:
                 echo "::error::catalog.json has changed, but its serial is still $serial: raise it"; exit 1
               fi
               echo "published: $before, here: $serial, nothing to do"
-              [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || exit 0
+              [ "$PUBLISH" != true ] || exit 0
             fi
           fi
           echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -46,6 +53,9 @@ jobs:
         if: steps.new.outputs.go
       - uses: Swatinem/rust-cache@v2
         if: steps.new.outputs.go
+      - name: The core's tests
+        if: steps.new.outputs.go
+        run: cargo test -p hub-core
       - name: Sign
         if: steps.new.outputs.go
         env:
@@ -60,7 +70,7 @@ jobs:
         if: steps.new.outputs.go
         run: cargo run -q -p hub-core --example hub list out/catalog.signed.json
       - name: Publish
-        if: steps.new.outputs.go && github.event_name == 'workflow_run'
+        if: steps.new.outputs.go && inputs.publish
         run: |
           # a pre-release is never "the latest": that is always Perecix itself
           gh release view catalog > /dev/null 2>&1 || gh release create catalog --prerelease --target "$(git rev-parse HEAD)" --title "The list of the apps" \

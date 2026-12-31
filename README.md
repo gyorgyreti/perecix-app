@@ -47,8 +47,8 @@ from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and re
 2. An entry in `catalog.json`: `about` (English and Hungarian), `pubkey`, `targets`, `windows` (its Uninstall key, its exe),
    `macos` (bundle id, bundle name), `logo` (the drawing of its mark, if `perecix-logo.js` does not know it yet). If only a
    newer Perecix can handle it: `needs` (the lowest version).
-3. Raise `serial` by one and push to `main`. Installed copies take the new list at their next look, once it is signed and
-   published. At the moment the `List` workflow only starts by hand and publishes nothing: it is a rehearsal.
+3. Raise `serial` by one and push to `main`. Then start the `List` workflow by hand on `main`, with *publish* ticked: it
+   signs and publishes the list, and installed copies take it at their next look. Without *publish* it is only a rehearsal.
 
 An app that is still being made can be there too: with `pubkey` as `null` it is shown as coming soon.
 
