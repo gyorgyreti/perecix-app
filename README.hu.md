@@ -37,7 +37,7 @@ cd app && npm run build && python ../tests/ui.py     # a felület kitalált hát
 cargo run -p hub-core --example hub status           # a mag, ablak nélkül
 ```
 
-A `Build` (GitHub Actions) minden feltöltésnél elkészíti a két telepítőt, és tiszta gépen ki is próbálja: a valódi Safe-et
+Kiadás előtt a GitHub tiszta gépeken kipróbálja a két telepítőt: a valódi Safe-et
 futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest és a Capture-t telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
 
 ### Új app felvétele
@@ -46,8 +46,9 @@ futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest és
 2. Bejegyzés a `catalog.json`-ban: `about` (angolul és magyarul), `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az
    exe), `macos` (csomagazonosító, csomagnév), `logo` (a jel rajza, ha a `perecix-logo.js` még nem ismeri). Ha csak újabb
    Perecix tudja kezelni: `needs` (a legkisebb verzió).
-3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. A sikeres `Build` után a `List` aláírja és kiadja a
-   listát, a telepített Perecixek a következő kereséskor átveszik.
+3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. A telepített Perecixek a következő kereséskor veszik át
+   az új listát, ha már alá van írva és kint van. A `List` munkafolyamat most csak kézzel indul, és semmit nem ad ki:
+   főpróba.
 
 Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” felirattal látszik.
 
@@ -55,50 +56,43 @@ Készülő app is felvehető: amíg a `pubkey` értéke `null`, „Hamarosan” 
 
 1. A pull requestben emeld a verziót a `Cargo.toml`, az `app/package.json` és az `app/src-tauri/tauri.conf.json` fájlban (és
    a két lock fájlban).
-2. A `Build` egyszerre építi meg és próbálja ki a telepítőket. Ha zöld, olvaszd be.
-3. Told fel a `v<verzió>` címkét a `main` ágon. A `Release` pontosan a kipróbált fájlokat írja alá, ellenőrzi és adja ki.
-   Semmi nem épül újra, kivéve, ha közben más is került a `main` ágra. Ha már csak a Mac hiányzik, mert sokáig vár szabad
-   gépre, öt perc múlva a Windows kijön, és a Mac fájljai később kerülnek ugyanabba a kiadásba; addig a Maceken nem jelenik
-   meg a frissítés.
+2. Próbáld ki a változást a saját gépeden, majd olvaszd be a `main` ágba. A pull request, a feltöltés és a címke nem indít el
+   semmit.
+3. A kiadást a [Perecix Deploy](https://github.com/gyorgyreti/perecix-deploy) készíti a `main` ágból. A saját gépeinken elkészítteti és
+   kipróbáltatja a telepítőket, a GitHub pedig tiszta gépeken is kipróbálja és aláírja őket. Utána pontosan a kipróbált
+   fájlokat adja ki, minden rendszerre egyszerre. Ha egy próba hibázik, semmi nem jelenik meg.
 
 **Melyik szám nő** (X.Y.Z): az X, ha valami megszokott dolog megszűnik; az Y új funkciónál; a Z javításnál és
 szövegváltozásnál. Új app a listában nem igényel új verziót.
 
-**Milyen mély a próba:** az utolsó kiadás óta változott fájlok döntik el (`.github/scope.py`), mert egy Z verzió lehet egy
-kijavított szó, de egy kijavított frissítő is:
-
-- csak szöveg, fordítás vagy megjelenés: elkészülnek és ellenőrzöttek a telepítők, lefutnak a tesztek, és a Perecixnek el
-  kell indulnia;
-- minden más (telepítés, aláírás, az appok listája, frissítő), új X vagy Y, vagy ha nem dönthető el: valódi appokat is
-  telepít, frissít és eltávolít.
+**Milyen mély a próba:** kiadás előtt minden próba lefut, bármi változott.
 
 ### Építés a saját Macünkön
 
-A GitHub ingyenes Mac gépei lassúak, és néha egy sincs szabad. A `.github/build-here.sh` a saját Macünkön készíti el a Mac
-telepítőjét, lefuttatja a teszteket, és átadja a Buildnek. Commitolj, indítsd el, és amikor kiírja, hogy „push now”, told fel
-az ágat, és nyisd meg a pull requestet: a Build elkészíti a többit, megvárja a Mac fájljait, és a GitHub egy tiszta Macjén
-kipróbálja őket. A beolvasztás és a kiadás ugyanaz, mint fent. Ha a gép ki van kapcsolva, nincs teendő: a Build mindent maga
-készít el, csak lassabban. Ha a script hibázik, a Buildnél a *Re-run all jobs* ugyanezt teszi.
+A `.github/build-here.sh` scriptet a saját Macünkön a Deploy indítja: elkészíti a Mac telepítőjét, és lefuttatja a teszteket. Kézzel akkor
+hasznos, ha a fájlokat szeretnéd megnézni. Commitolj, majd:
 
-A gépen nincs aláíró kulcs, és semmi olyan nem fut rajta, amit a GitHub indíthatna. **Másvalaki pull requestjén soha ne
-indítsd el.** Kell hozzá a `~/.perecix-build` mappában a `rustup` és a `cargo` a Mac mindkét célrendszerével, és egy
-bejelentkezett `gh`.
+```
+.github/build-here.sh --no-hand
+```
+
+A gépen nincs aláíró kulcs. A script azt futtatja, ami a commitban van, ezért **másvalaki pull requestjén soha ne indítsd el.**
+
+Kell hozzá a `~/.perecix-build` mappában a `rustup` és a `cargo` a Mac mindkét célrendszerével.
 
 ### Építés a saját PC-nken
 
-A `.github/build-here-windows.sh` ugyanez windowsos gépre: elkészíti a windowsos telepítőt, lefuttatja a teszteket, majd
-átadja a fájlokat. A Build közben elkészíti a Mac telepítőjét, és egy tiszta gépen kipróbálja a windowsost; a kiadás most is
-megjelenhet, mielőtt a Mac elkészül. Commitolj, indítsd el PowerShellből, és ha kiírja, hogy „push now”, told fel az ágat:
+A `.github/build-here-windows.sh` ugyanez windowsos gépre: elkészíti a windowsos telepítőt, és lefuttatja a teszteket. Kézzel,
+PowerShellből:
 
 ```
-& "$env:ProgramFiles\Git\bin\bash.exe" .github/build-here-windows.sh
+& "$env:ProgramFiles\Git\bin\bash.exe" .github/build-here-windows.sh --no-hand
 ```
 
 A telepítőt a PC-n nem próbálja ki: a próba valódi appokat telepít, frissít és távolít el, amelyeket ott épp használhatnak.
-Amit fent az aláíró kulcsról, a mások pull requestjéről és a hibákról írtunk, itt is érvényes. Ugyanazon a tartalmon a két gép
-közül csak az egyik dolgozzon.
+Amit fent az aláíró kulcsról és a mások pull requestjéről írtunk, itt is érvényes.
 
-Kell hozzá a `rustup` és a `cargo`, valamint a `bin` mappában a `jq` és egy bejelentkezett `gh`, mind a `~/.perecix-build`
+Kell hozzá a `rustup` és a `cargo`, valamint a `bin` mappában a `jq`, mind a `~/.perecix-build`
 mappában (vagy abban, amelyet a `PERECIX_BUILD` megad). Magán a gépen a Git, a Node 22 és a Visual Studio C++-eszközei
 kellenek.
 
