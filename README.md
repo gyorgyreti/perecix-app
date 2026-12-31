@@ -10,6 +10,7 @@ why for what cannot.
 | Perecix Safe | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Notes | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Capture | installs, updates, removes | installs, updates, removes | says why not | same |
+| Perecix Scripts | installs, updates, removes | says why not | same | same |
 | Perecix Home | a guide only | same | same | same |
 
 ## How it works
@@ -21,7 +22,8 @@ why for what cannot.
 - **The newest version** comes from the `latest.json` of the app's newest GitHub release (the format of Tauri's updater).
 - **Nothing runs without a good signature:** the file must be signed by the app's own key, for that very version, and
   must come from the app's own releases.
-- **Windows:** the app's own NSIS installer runs silently, for this user, without administrator rights.
+- **Windows:** the app's own NSIS installer runs silently, for this user, without administrator rights. For an app that works as
+  administrator (Scripts) Windows asks for permission, at every install, update and removal.
 - **Mac:** the bundle is swapped in one step, and the old one is put back if anything fails. An open app is asked to close
   and is started again.
 - **Removing** an app never touches what the user made in it.
@@ -39,13 +41,13 @@ cargo run -p hub-core --example hub status           # the core without the wind
 ```
 
 Before a release GitHub tries both installers on clean machines: it updates the real Safe
-from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and removes Notes and Capture, then installs and opens Perecix itself.
+from 0.7.0 while it runs, removes it, installs it afresh, installs, opens and removes Notes, Capture and Scripts, then installs and opens Perecix itself.
 
 ### Adding an app
 
 1. The app's repository makes releases with `latest.json` and signed files (`tauri-action` with an updater key does it).
 2. An entry in `catalog.json`: `about` (English and Hungarian), `pubkey`, `targets`, `windows` (its Uninstall key, its exe),
-   `macos` (bundle id, bundle name), `logo` (the drawing of its mark, if `perecix-logo.js` does not know it yet). If only a
+   `macos` (bundle id, bundle name; only what it has a version for is needed), `logo` (the drawing of its mark, if `perecix-logo.js` does not know it yet). If only a
    newer Perecix can handle it: `needs` (the lowest version).
 3. Raise `serial` by one and push to `main`. Then start the `List` workflow by hand on `main`, with *publish* ticked: it
    signs and publishes the list, and installed copies take it at their next look. Without *publish* it is only a rehearsal.

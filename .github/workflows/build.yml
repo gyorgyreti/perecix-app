@@ -86,6 +86,10 @@ jobs:
         if: success()
         shell: pwsh
         run: ./.github/trial.ps1 capture
+      - name: Trial of Scripts
+        if: success()
+        shell: pwsh
+        run: ./.github/trial.ps1 scripts
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: pictures-windows, path: "pictures/*.png", if-no-files-found: ignore }
@@ -212,6 +216,10 @@ jobs:
         if: runner.os == 'Windows' && success()
         shell: pwsh
         run: ./.github/trial.ps1 capture
+      - name: Trial of Scripts (Windows)
+        if: runner.os == 'Windows' && success()
+        shell: pwsh
+        run: ./.github/trial.ps1 scripts
       - name: Trial of Safe (macOS)
         if: runner.os == 'macOS' && success()
         run: ./.github/trial.sh safe

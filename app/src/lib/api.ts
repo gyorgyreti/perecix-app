@@ -5,7 +5,7 @@ import type { LogoShape } from './perecix-logo.js';
 
 export type Reason = 'guide' | 'no-release' | 'apple-silicon' | 'system' | 'processor';
 export type Failure =
-  | 'offline' | 'server' | 'not-yet' | 'signature' | 'permission' | 'running' | 'old-system' | 'misplaced'
+  | 'offline' | 'server' | 'not-yet' | 'signature' | 'permission' | 'declined' | 'running' | 'old-system' | 'misplaced'
   | 'install' | 'uninstall' | 'not-installed' | 'unavailable' | 'busy';
 
 export interface AppView {

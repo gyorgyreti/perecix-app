@@ -165,7 +165,13 @@ impl App {
             && self.apk.as_deref().is_none_or(plain)
             && self.windows.as_ref().is_none_or(|w| !w.keys.is_empty() && w.keys.iter().all(|k| plain(k)) && plain(&w.exe) && w.exe.ends_with(".exe"))
             && self.macos.as_ref().is_none_or(|m| !m.bundle_id.is_empty() && !m.names.is_empty() && m.names.iter().all(|n| plain(n) && n.ends_with(".app")))
-            && (self.pubkey.is_none() || (release::public_key(self).is_ok() && self.windows.is_some() && self.macos.is_some()))
+            && (self.pubkey.is_none() || (release::public_key(self).is_ok() && self.places_known()))
+    }
+
+    /// Is it said where it is installed, on every system it has a version for?
+    fn places_known(&self) -> bool {
+        let on = |system: &str| self.targets.iter().any(|t| t.split('-').next() == Some(system));
+        !self.targets.is_empty() && (self.windows.is_some() || !on("windows")) && (self.macos.is_some() || !on("darwin"))
     }
 
     /// `os` and `arch` as in `std::env::consts`.
@@ -228,6 +234,8 @@ mod tests {
         for (os, arch) in [("windows", "x86_64"), ("macos", "aarch64"), ("macos", "x86_64")] {
             assert_eq!(on("capture", os, arch), None, "{os} {arch}");
         }
+        assert_eq!(on("scripts", "windows", "x86_64"), None);
+        assert_eq!(on("scripts", "macos", "aarch64"), Some(Reason::System));
         assert_eq!(on("capture", "android", "aarch64"), Some(Reason::System));
         assert_eq!(on("perecix", "macos", "x86_64"), None);
         assert_eq!(on("safe", "windows", "x86"), Some(Reason::System));
@@ -250,6 +258,18 @@ mod tests {
         for a in c.apps.iter().filter(|a| a.kind != Kind::Hub) {
             assert!(a.about.contains_key("en") && a.about.contains_key("hu"), "{}", a.id);
         }
+    }
+
+    #[test]
+    fn an_app_can_be_for_one_system_only() {
+        let mut a = Catalog::builtin().get("capture").unwrap().clone();
+        a.macos = None;
+        assert!(!a.usable(), "a Mac version, and it is not known where it goes");
+        a.targets = vec!["windows-x86_64".into()];
+        assert!(a.usable());
+        assert_eq!(a.unavailable("macos", "aarch64"), Some(Reason::System));
+        a.windows = None;
+        assert!(!a.usable());
     }
 
     // Lists signed with a throwaway key: fixtures/lists.sh

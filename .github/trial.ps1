@@ -31,6 +31,27 @@ if ($what -in "notes", "capture") {
   if (Version "Perecix $name") { Fail "$name is still installed" }
   if (Test-Path "$env:LOCALAPPDATA\Perecix $name\perecix-$what.exe") { Fail "the program of $name stayed" }
   echo "::notice title=$name (Windows)::$v installed, started, removed"
+} elseif ($what -eq "scripts") {
+  # It works as administrator, so it is installed for the whole computer.
+  if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
+  $uninstall = $uninstall -replace "^HKCU", "HKLM"
+  $exe = "$env:ProgramFiles\Perecix Scripts\perecix-scripts.exe"
+  Hub install scripts
+  $v = Version "Perecix Scripts"
+  if (-not $v -or -not (Test-Path $exe)) { Fail "Scripts is not installed" }
+  Hub launch scripts
+  Start-Sleep 10
+  $before = Get-Process perecix-scripts -ErrorAction SilentlyContinue
+  if (-not $before) { Fail "Scripts does not run" }
+  Picture scripts
+  Hub install scripts  # over the running one, as an update
+  Start-Sleep 5
+  $after = Get-Process perecix-scripts -ErrorAction SilentlyContinue
+  if (-not $after -or $after.Id -contains $before.Id) { Fail "Scripts was not started again after an update" }
+  Hub uninstall scripts
+  if (Version "Perecix Scripts") { Fail "Scripts is still installed" }
+  if (Test-Path $exe) { Fail "the program of Scripts stayed" }
+  echo "::notice title=Scripts (Windows)::$v installed, started, updated while running, removed"
 } elseif ($what -eq "safe") {
   if (-not $env:HUB) { cargo build -q -p hub-core --example hub }
   Hub status

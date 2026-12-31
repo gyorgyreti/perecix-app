@@ -1,5 +1,5 @@
 {
-  "serial": 2,
+  "serial": 3,
   "apps": [
     {
       "id": "perecix",
@@ -47,6 +47,23 @@
         "gap": ["M102 72H128", "M128 98V72"],
         "dot": [128, 72],
         "status": [100, 100]
+      }
+    },
+    {
+      "id": "scripts",
+      "about": { "en": "Scripts for your routine tasks: with your AI, with your approval.", "hu": "Scriptek a mindig ugyanolyan feladatokra: az AI-oddal, a te jóváhagyásoddal." },
+      "kind": "app",
+      "needs": "0.1.7",
+      "repo": "https://github.com/gyorgyreti/perecix-scripts",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY5MjMyM0NEQkUyQzdDOUYKUldTZmZDeSt6U01qK1VJY2ZpL3YxT2NFQTNNcWFJcHBYWHBHWm1WZHFTLy9uT0FEV2xQc1Y1WGgK",
+      "targets": ["windows-x86_64"],
+      "windows": { "keys": ["Perecix Scripts"], "exe": "perecix-scripts.exe" },
+      "logo": {
+        "line": "M84 60.7L66 50V150L150 100L132 89.3",
+        "whole": "M66 50V150L150 100Z",
+        "gap": ["M84 60.7L108 75", "M132 89.3L108 75"],
+        "dot": [110, 75],
+        "status": [94, 100]
       }
     },
     {

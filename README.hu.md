@@ -10,6 +10,7 @@ megmondja, hogy a többi miért nem.
 | Perecix Safe | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Notes | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Capture | telepít, frissít, eltávolít | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz |
+| Perecix Scripts | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz | ugyanaz |
 | Perecix Home | csak ismertető | ugyanaz | ugyanaz | ugyanaz |
 
 ## Hogyan működik
@@ -22,6 +23,7 @@ megmondja, hogy a többi miért nem.
 - **Jó aláírás nélkül semmi nem fut le:** a fájlt az app saját kulcsával, pontosan ahhoz a verzióhoz kell aláírni, és az
   app saját kiadásai közül kell jönnie.
 - **Windows:** az app saját NSIS-telepítője fut le csendben, csak ennek a felhasználónak, rendszergazdai jog nélkül.
+  A rendszergazdaként működő appnál (Scripts) a Windows minden telepítéskor, frissítéskor és eltávolításkor engedélyt kér.
 - **Mac:** a csomagot egy lépésben cseréli, hiba esetén a régit visszateszi. A nyitott appot bezárja, majd újraindítja.
 - **Az eltávolítás** soha nem nyúl ahhoz, amit a felhasználó az appban készített.
 - **A háttérben figyelést** (indulás a géppel, tálcaikon, értesítés) egyszer kérdezi meg, addig ki van kapcsolva.
@@ -38,13 +40,13 @@ cargo run -p hub-core --example hub status           # a mag, ablak nélkül
 ```
 
 Kiadás előtt a GitHub tiszta gépeken kipróbálja a két telepítőt: a valódi Safe-et
-futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest és a Capture-t telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
+futás közben frissíti 0.7.0-ról, eltávolítja, újra felteszi, a Notest, a Capture-t és a Scriptset telepíti, elindítja és eltávolítja, majd magát a Perecixet is telepíti és megnyitja.
 
 ### Új app felvétele
 
 1. Az app tárolója `latest.json`-nal és aláírt fájlokkal ad ki (a `tauri-action` frissítőkulccsal ezt megcsinálja).
 2. Bejegyzés a `catalog.json`-ban: `about` (angolul és magyarul), `pubkey`, `targets`, `windows` (az Uninstall kulcsa, az
-   exe), `macos` (csomagazonosító, csomagnév), `logo` (a jel rajza, ha a `perecix-logo.js` még nem ismeri). Ha csak újabb
+   exe), `macos` (csomagazonosító, csomagnév; csak az kell, amire van változata), `logo` (a jel rajza, ha a `perecix-logo.js` még nem ismeri). Ha csak újabb
    Perecix tudja kezelni: `needs` (a legkisebb verzió).
 3. Emeld eggyel a `serial` értékét, és töltsd fel a `main` ágra. Utána indítsd el kézzel a `List` munkafolyamatot a `main`
    ágon, bejelölt *publish* mezővel: aláírja és kiadja a listát, a telepített Perecixek a következő kereséskor átveszik.

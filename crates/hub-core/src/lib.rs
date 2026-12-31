@@ -35,6 +35,8 @@ pub enum Error {
     Signature,
     /// The system did not let us change the app's folder.
     Permission,
+    /// Windows asked for an administrator, and the answer was no.
+    Declined,
     /// The app is running and did not close.
     Running,
     /// This system is too old for the app.
