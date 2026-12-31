@@ -10,7 +10,7 @@ why for what cannot.
 | Perecix Safe | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Notes | installs, updates, removes | installs, updates, removes | opens the APK in the browser | says why not |
 | Perecix Capture | installs, updates, removes | installs, updates, removes | says why not | same |
-| Perecix Scripts | installs, updates, removes | says why not | same | same |
+| Perecix Scripts | installs, updates, removes | installs, updates, removes | says why not | same |
 | Perecix Home | a guide only | same | same | same |
 
 ## How it works

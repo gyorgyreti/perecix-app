@@ -10,7 +10,7 @@ megmondja, hogy a többi miért nem.
 | Perecix Safe | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Notes | telepít, frissít, eltávolít | telepít, frissít, eltávolít | böngészőben nyitja az APK-t | megmondja, miért nem |
 | Perecix Capture | telepít, frissít, eltávolít | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz |
-| Perecix Scripts | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz | ugyanaz |
+| Perecix Scripts | telepít, frissít, eltávolít | telepít, frissít, eltávolít | megmondja, miért nem | ugyanaz |
 | Perecix Home | csak ismertető | ugyanaz | ugyanaz | ugyanaz |
 
 ## Hogyan működik
